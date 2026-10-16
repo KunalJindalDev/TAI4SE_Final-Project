@@ -1,0 +1,1 @@
+Dummy plumbing fixture, not a benchmark: solution.json must contain {"value": 2}.

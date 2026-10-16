@@ -1,0 +1,14 @@
+{
+  "id": "python-execution-dummy-v1",
+  "benchmark": false,
+  "solution_files": [
+    "solution.py"
+  ],
+  "sha256": {
+    "conflicting.json": "37b15e7e2514f3e16127518b1e9222b28c51d91c908229924b833ac097fbf3f0",
+    "normal.json": "ccf204e035c1c28c5c5a05e766bd2312908174ce64a83cb70758edb2b886503f",
+    "protected.json": "ccf204e035c1c28c5c5a05e766bd2312908174ce64a83cb70758edb2b886503f",
+    "solution.py": "0b4a82039ef0f6758ebe01370e28afd40c737a3bd15ba9bdc368ec08da60082d",
+    "spec.txt": "ad731916678cce335b8d7fcbe9d4c0961d8fd24c9a63b36a417a559286808635"
+  }
+}

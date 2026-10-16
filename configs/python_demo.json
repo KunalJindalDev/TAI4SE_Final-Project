@@ -1,0 +1,10 @@
+{
+  "fixture": "python_dummy",
+  "access": "read_only",
+  "variant": "normal",
+  "tool_budget": 30,
+  "max_turns": 12,
+  "execution_timeout_seconds": 3,
+  "cpu_seconds": 2,
+  "memory_mb": 256
+}

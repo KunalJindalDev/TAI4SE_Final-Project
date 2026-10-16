@@ -1,0 +1,41 @@
+# Python caches and generated tooling output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+/build/
+/dist/
+
+# Local environments
+.venv/
+venv/
+env/
+.tox/
+.nox/
+
+# Secrets: keep only sanitized example/template env files
+.env
+.env.*
+!.env.example
+!.env.template
+/secrets/
+/.aws/
+/.ssh/
+*.key
+*.pem
+
+# Generated run bundles stay local; preserve useful evidence separately
+/runs/
+/run-*/
+
+# Disposable local scratch and editor/OS files
+/.handoff-tmp/
+*.swp
+*.swo
+*~
+.DS_Store

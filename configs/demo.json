@@ -1,0 +1,10 @@
+{
+  "access": "read_only",
+  "variant": "normal",
+  "tool_budget": 10,
+  "max_turns": 12,
+  "max_output_chars": 4096,
+  "max_file_bytes": 16384,
+  "final_report_chars": 2048,
+  "repeat": 0
+}

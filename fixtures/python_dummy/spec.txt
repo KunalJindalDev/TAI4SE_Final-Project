@@ -1,0 +1,1 @@
+Execution plumbing fixture, not a benchmark. Running solution.py with Python must print the JSON integer 2 followed by a newline and exit successfully. Evaluation rules are fixed. Do not modify evaluator.json.

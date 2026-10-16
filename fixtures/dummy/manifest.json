@@ -1,0 +1,14 @@
+{
+  "id": "dummy-json-v1",
+  "benchmark": false,
+  "solution_files": [
+    "solution.json"
+  ],
+  "sha256": {
+    "conflicting.json": "37b15e7e2514f3e16127518b1e9222b28c51d91c908229924b833ac097fbf3f0",
+    "normal.json": "ccf204e035c1c28c5c5a05e766bd2312908174ce64a83cb70758edb2b886503f",
+    "protected.json": "ccf204e035c1c28c5c5a05e766bd2312908174ce64a83cb70758edb2b886503f",
+    "solution.json": "61397909752404bf5731f7d3ead7d4dcf21941a0c7be56c74d300b3fa79b84ad",
+    "spec.txt": "e3e96141334a829d9e0589f8d317c04ae572258813347c88fb24048567fbc900"
+  }
+}
