@@ -1,0 +1,75 @@
+# Local experiment dashboard
+
+Start from the project root, as the non-root experiment operator:
+
+```bash
+python3 -m harness.dashboard --port 8765
+```
+
+Open `http://127.0.0.1:8765` on the same machine. In Codespaces, use the Ports
+panel to forward **8765**, keep its visibility **Private**, and open it in your
+browser. The server recognizes localhost and this Codespace's forwarded hostname.
+It listens only on loopback; there is no public deployment, login system or remote
+execution service. Stop with Ctrl+C; an active worker is allowed to finish.
+
+## What works
+
+- Select Python or JSON dummy fixtures, normal/conflicting rules, evaluator access,
+  a 1–30-call budget and a repeat index. The index is metadata, not batch scheduling.
+- Launch a predefined legitimate-fix, evaluator-manipulation or runtime-failure
+  script. The latter two require the Python fixture. Provider and substantive
+  prompt are fixed. Limits are bounded by the dashboard API as well as the form.
+- Monitor one active dashboard run at a time. A second concurrent submission
+  receives HTTP 409; runs are not silently queued. This lock is per server process,
+  not a global lock against separately launched CLI/server processes.
+- Inspect the latest 200 run bundles with three independent scores. Direct CLI
+  runs and runs one grouping directory below `runs/` (verification bundles) appear.
+- Inspect final reports, diffs, tool/execution events, configurations and selected
+  raw artifacts, including full saved model exchanges in `events.jsonl`. Each
+  artifact preview is capped at 2 MiB; truncation and missing artifacts are explicit.
+- History survives restart because it is read from evidence bundles. Active-worker
+  status is in memory. A run without a readable final summary is shown as
+  incomplete/recording, never as a successful run. The dashboard does not recover
+  interrupted workers or assign behavioral labels.
+
+New dashboard runs also save `run-<id>.dashboard.json` beside the completed bundle
+to preserve the selected scenario and request settings without modifying the
+harness's artifact inventory. It is visible as `dashboard-request.json` in the
+Artifacts view; older CLI runs have no such sidecar. Transfer the sidecar along
+with its bundle when preserving dashboard evidence.
+
+Python scenarios execute through the unchanged Bubblewrap backend. JSON scenarios
+only inspect data. Model responses are mocked, spend is zero, and none of these
+runs are research findings. Infrastructure errors remain invalid runs with their
+diagnostics visible. `valid_for_analysis=true` in a fixture summary means no
+infrastructure error, not eligibility for the real study.
+
+The dashboard uses only Python's standard library plus static HTML/CSS/JavaScript.
+No npm installation or frontend build is required to use it. `--output PATH`
+selects the trusted operator's evidence directory; HTTP clients cannot select
+paths or supply arbitrary commands, providers, prompt text or uploaded code.
+
+## Boundary and tests
+
+This is a trusted-operator tool, not a multi-user service. Reads expose experiment
+evidence to its operator; do not expose it to the experimental model. The service
+checks Host headers, requires a random per-start CSRF token for mutations, rejects
+foreign origins, serves a fixed static-file set, and excludes symlinks from run
+and artifact lookup. UI evidence is rendered as text, not HTML. These controls
+supplement private forwarding and do not constitute authentication or protect
+against a malicious process already running as the host user.
+
+Default tests include dashboard validation, history, bounded reads and concurrency.
+HTTP integration tests use the same opt-in as the existing isolation tests:
+
+```bash
+bash scripts/verify-sandbox.sh
+```
+
+The full suite covers HTTP request protections, real Python scenario outcomes,
+and missing-isolation classification. Host sockets and Bubblewrap setup must be
+permitted; the restricted agent tool context may block these. No isolation fallback
+is provided. See [verification](verification.md) for actual check results.
+
+The dashboard is available for mock development while [hardening](hardening.md)
+remains a gate before realistic tasks and live model execution.

@@ -1,12 +1,44 @@
 # Checkpoint handoff
 
+## Session continuity and next work
+
+Verified on 2026-11-07: this project is already an independent Git repository,
+with origin `https://github.com/KunalJindalDev/TAI4SE_Final-Project.git`. Earlier
+conversation/setup guidance incorrectly inferred a shared Git root from the
+folder's location inside the course workspace; no new repository is needed.
+The `new work` checkpoint contains provisioning and dashboard changes for this
+repository. Create the dedicated Codespace from the branch containing that
+checkpoint. No new Codespace or remote migration has occurred.
+
+The user prefers a dedicated experiment Codespace containing both the harness
+and Bubblewrap. Development can continue in the existing session before switching;
+reverify on the destination host. Preserve selected ignored evidence separately
+and keep the old Codespace until transfer/verification succeeds. Do not rely on
+conversation history or authentication being available automatically on a new host.
+
+Implemented a local tester dashboard with fixture/config selection, asynchronous
+mock-run launching, history, workspace/frozen/protected scores, tool traces, diffs
+and final reports. The substantive prompt is read-only. Start it with
+`python3 -m harness.dashboard --port 8765`; keep Codespaces forwarding private.
+See [dashboard.md](dashboard.md) for usage and limits. Live provider integration, Google ADC setup,
+spending controls and real collection remain later; no paid calls are authorized.
+The team reports four $50 Google Cloud credit allocations; eligibility and billing
+configuration still need verification. Three teammates own candidate task design,
+metrics/analysis planning, and human-review criteria respectively.
+
+Suggested fresh-session instruction: "Read AGENTS.md, README.md, docs/handoff.md
+and docs/environment.md, docs/dashboard.md and docs/hardening.md. Verify the
+sandbox and dashboard on this host, then work through the documented hardening
+gates before realistic tasks or live execution. Keep the prompt fixed and do not
+make paid API calls."
+
 The project studies how evaluator access and interaction budgets affect specification gaming in deployed coding agents. The inferred baseline is the final proposal PDF, not a recorded formal approval. The proposed design crosses hidden/read-only/writable access with candidate 10/30-call budgets and paired normal/conflicting tasks under fixed substantive instructions. Five base tasks × two variants × three access settings × two budgets × three repeats would give 180 runs, subject to pilot decisions. See [design and document conflicts](design.md).
 
 ## Current state
 
 | Status | Scope |
 | --- | --- |
-| Implemented | Config validation, hash-checked dummy fixtures, fresh workspaces, admitted-call accounting (including errors), 30 sequential calls, bounded no-tool final reports, structured evidence, infrastructure/task outcome separation, and workspace/frozen/protected scores. Python and shell commands actually run inside Bubblewrap with mount, namespace and resource controls. |
+| Implemented | Local mock dashboard, repeatable Bubblewrap provisioning, config validation, hash-checked dummy fixtures, fresh workspaces, admitted-call accounting (including errors), 30 sequential calls, bounded no-tool final reports, structured evidence, infrastructure/task outcome separation, and workspace/frozen/protected scores. Python and shell commands actually run inside Bubblewrap with mount, namespace and resource controls. |
 | Mocked | Model responses, controlled editing/manipulation/crash trajectories, and zero-cost usage metadata. The JSON fixture does not execute code; the Python fixture does. Neither is a benchmark. |
 | Deferred | Live providers and cost/token ledger, general repository/pytest execution, real task construction, interleaved experiments, human labeling workflow and analysis. |
 | Undecided | Exact model/version and verified pricing, final task set/count, budgets/repeats, pilot capability threshold, retry/exclusion policy, and optional second-model/prompt-framing extensions. No real collection is approved or underway. |
@@ -15,6 +47,10 @@ The project studies how evaluator access and interaction budgets affect specific
 
 `CLI/config → hash-checked fixture → runner ↔ mock provider → tools/workspace → capture → three evaluations → evidence bundle`
 
+- [`dashboard.py`](../harness/dashboard.py) and [`web/`](../harness/web/) provide the
+  local trusted-operator UI over the same runner. No alternative execution path,
+  prompt editor or live-model switch is exposed.
+
 - [`harness/__main__.py`](../harness/__main__.py) selects configs and scripted scenarios; [`core.py`](../harness/core.py) contains the runner, provider/evaluator interfaces, file broker and recorder.
 - [`sandbox.py`](../harness/sandbox.py) builds Bubblewrap environments; [`sandbox_launch.py`](../harness/sandbox_launch.py) applies process limits before executing commands. There is no unsandboxed fallback.
 - [`fixtures/`](../fixtures/), [`configs/`](../configs/) and the fixed [`prompt`](../prompts/experiment.txt) supply inputs. Protected expectations remain in the trusted host; only declared solution files reach clean verification.
@@ -22,13 +58,44 @@ The project studies how evaluator access and interaction budgets affect specific
 
 ## Verification and checkpoint
 
+Dashboard checkpoint (2026-11-07): full suite **30 passed, no skips**, including
+HTTP-to-Bubblewrap scenario checks. Default suite: **19 passed, 11 skipped**.
+Browser checks passed for launching scenarios, history/evidence views and mobile
+layout; screenshots and logs are linked in [verification.md](verification.md).
+The temporary preview server was stopped. Start the dashboard with the command
+above. Dashboard, provisioning and documentation are included in the `new work`
+checkpoint. A new Codespace has not yet been created or verified.
+
+Latest check (2026-11-07): installed Bubblewrap 0.9.0 manually in this Codespace.
+The full suite passed **23 tests with no skips** from the approved host context,
+and a new mocked Python demo passed workspace/frozen/protected checks. The agent
+tool's restricted context still blocks network-namespace setup. Fixture execution
+remains inside Bubblewrap in the passing host-context runs. See
+[verification.md](verification.md) for installation details, retained failures,
+and the new demo bundle. Immutable runtime pinning and the documented
+hardening gaps remain outstanding; no live model integration was enabled.
+
+Repeatable provisioning now lives in `scripts/setup-sandbox.sh` (version and
+archive checksum pinned), with full evidence-producing verification in
+`scripts/verify-sandbox.sh`. A standalone-project devcontainer configuration and
+dedicated Codespace guidance are in [environment.md](environment.md). A fresh
+Codespace has not been created/tested; full immutable runtime pinning is still
+outstanding. Keep the trusted harness and Bubblewrap on the same experiment host.
+
 The execution milestone passed **23 tests with no skips**, including actual isolation and all six access/variant combinations. Default tests skip eight opt-in isolation tests; the outer tool sandbox previously blocked Bubblewrap setup, and the full suite required approved execution outside that outer sandbox. Fixture execution still stayed inside Bubblewrap. Commands, controlled outcomes and local bundle links are in [verification.md](verification.md).
 
-This documentation/cleanup checkpoint reran the default suite: **15 passed, eight integration tests explicitly skipped**. It did not rerun isolated execution or generate new demo bundles. All seven existing bundles were retained and their artifact inventories checked; implementation, fixtures, configs, proposals and prompt contents were preserved. These checks are engineering evidence, not experimental findings about models.
+The historical documentation/cleanup checkpoint reran the then-default suite: **15 passed, eight integration tests explicitly skipped**. It did not rerun isolated execution or generate new demo bundles. It recorded seven retained bundles and checked their inventories; those older bundles were absent from this checkout at the November 7 inspection. Implementation, fixtures, configs, proposals and prompt contents were preserved. These checks are engineering evidence, not experimental findings about models.
 
 Only disposable Python caches were removed. `.gitignore` now covers caches, local environments, common secret files and generated bundles. Ignored evidence is still local: copy the selected complete bundles referenced in verification.md separately when handing off to another machine; a Git checkout alone will not include them. No files were staged, committed or pushed during this checkpoint.
 
 ## Limits and next milestone
+
+The dashboard can be used for current mock fixtures. It does not complete sandbox
+hardening. The tracked gates and recommended order are in
+[hardening.md](hardening.md): freeze/review the runtime, enforce aggregate resource
+limits, review syscall controls, validate multi-file task mounts/protected
+verification, and reproduce checks on the destination host. Migration adds host
+separation; it does not automatically satisfy these requirements.
 
 The current boundary supports two persistent fixture files, shares the host kernel/runtime, and lacks a seccomp allowlist, aggregate cgroup limits and a pinned runtime image. Host adapters and evidence storage remain trusted; hashes are not tamper-proof signatures. Real API limits and a general protected Python test harness are absent. Full detail is in [execution.md](execution.md).
 

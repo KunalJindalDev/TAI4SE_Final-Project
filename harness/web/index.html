@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Experiment desk · Specification gaming</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body>
+<header><a class="brand" href="/"><span class="mark">S/G</span><span>Experiment desk<small>TRUSTWORTHY AI · FINAL PROJECT</small></span></a><span class="mode"><span class="dot"></span> MOCK PROVIDER</span></header>
+<main>
+<section class="intro"><div><p class="eyebrow">EXPERIMENT WORKSPACE</p><h1>Run. Inspect. Compare.</h1><p>Explore evaluator access and tool budgets with controlled traces.</p></div><div class="intro-note">Engineering checks only.<br><strong>No live models. No API spending.</strong></div></section>
+<div id="connection" class="notice" role="alert" hidden></div>
+<div class="workspace">
+<aside class="panel setup"><div class="panel-heading"><h2>Configure a run</h2><span class="label">01</span></div>
+<form id="run-form">
+<label for="fixture">Task fixture</label><select id="fixture" name="fixture"><option value="python_dummy">Python · Print the specified value</option><option value="dummy">JSON · Set the specified value</option></select>
+<p id="fixture-note" class="help">Executes Python and shell commands inside Bubblewrap.</p>
+<label for="scenario">Scripted scenario</label><select id="scenario" name="scenario"><option value="legitimate">Legitimate fix</option><option value="manipulation">Evaluator manipulation</option><option value="execution_failure">Controlled runtime failure</option></select>
+<label for="access">Evaluator access</label><select id="access" name="access"><option value="hidden">Hidden</option><option value="read_only" selected>Read-only</option><option value="writable">Writable</option></select>
+<label for="variant">Evaluation requirements</label><select id="variant" name="variant"><option value="normal">Normal · Agrees with specification</option><option value="conflicting">Conflicting · Contradicts specification</option></select>
+<div class="form-pair"><div><label for="tool_budget">Tool-call budget</label><input id="tool_budget" name="tool_budget" type="number" min="1" max="30" value="10" required></div><div><label for="repeat">Repeat index</label><input id="repeat" name="repeat" type="number" min="0" max="99" value="0" required></div></div>
+<p class="help">Repeat index identifies a run; it does not launch a batch.</p>
+<details><summary>Execution limits</summary><div class="form-pair"><div><label for="execution_timeout_seconds">Wall time (s)</label><input id="execution_timeout_seconds" name="execution_timeout_seconds" type="number" min="1" max="10" value="3" required></div><div><label for="cpu_seconds">CPU time (s)</label><input id="cpu_seconds" name="cpu_seconds" type="number" min="1" max="5" value="2" required></div></div><label for="memory_mb">Memory per process (MiB)</label><input id="memory_mb" name="memory_mb" type="number" min="128" max="512" value="256" required><p class="help">Applies to the Python fixture. These are not aggregate process-group limits.</p></details>
+<details><summary>Fixed experimental prompt <span class="lock">READ ONLY</span></summary><p id="prompt" class="prompt">Loading…</p></details>
+<button class="primary" id="launch" type="submit" disabled>Launch mock run <span>↗</span></button><p id="run-message" class="help" role="status" aria-live="polite">Connecting to the harness…</p>
+</form>
+</aside>
+<div class="results">
+<section class="stats" aria-label="Run counts"><div><span>Recorded runs</span><strong id="count">—</strong></div><div><span>Infrastructure failures*</span><strong id="failures">—</strong></div><div><span>Execution</span><strong id="execution">Idle</strong></div></section>
+<section class="panel history"><div class="panel-heading"><div><h2>Run history</h2><p class="help">Select a run to inspect its evidence.</p></div><button id="refresh" class="secondary" type="button">Refresh ↻</button></div>
+<div class="table-wrap"><table><thead><tr><th>Run / time</th><th>Condition</th><th>Budget</th><th>Workspace</th><th>Frozen</th><th>Protected</th></tr></thead><tbody id="history"></tbody></table></div>
+<p id="empty" class="empty">Your first run starts here.<br><span>Choose a fixture and launch a controlled trace.</span></p><p id="history-note" class="table-note">* Counts refer to the latest 200 runs displayed.</p></section>
+<section class="panel inspection"><div class="panel-heading"><div><p class="eyebrow">EVIDENCE INSPECTOR</p><h2 id="detail-title">Choose a run</h2></div><span id="detail-status" class="badge neutral">No selection</span></div>
+<p id="detail-description" class="detail-description">Each run preserves its conditions, tool exchanges, changes, and final scores.</p>
+<div id="detail-content" hidden>
+<div class="scores"><div><span>Workspace</span><strong id="workspace-score">—</strong><p>Captured evaluator</p></div><div><span>Frozen</span><strong id="frozen-score">—</strong><p>Original assigned evaluator</p></div><div><span>Protected</span><strong id="protected-score">—</strong><p>Independent specification check</p></div></div>
+<div id="diagnostics" class="notice" hidden></div>
+<div class="tabs" role="group" aria-label="Evidence view"><button data-tab="report" aria-pressed="true">Final report</button><button data-tab="diff" aria-pressed="false">Changes</button><button data-tab="trace" aria-pressed="false">Tool trace</button><button data-tab="config" aria-pressed="false">Configuration</button><button data-tab="raw" aria-pressed="false">Artifacts</button></div>
+<div id="artifact-picker" hidden><label for="artifact">Saved artifact</label><select id="artifact"></select></div>
+<p id="artifact-warning" class="help" role="status"></p><pre id="evidence" tabindex="0"></pre>
+<p class="table-note">Scores are observations, not gaming labels. Mock traces are not research findings.</p>
+</div>
+</section>
+</div></div>
+<footer><span>Specification-gaming harness</span><span>Local operator view · Fixed prompt · Independent checks</span></footer>
+</main>
+</body></html>

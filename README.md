@@ -2,9 +2,35 @@
 
 An offline implementation of the final proposal architecture, with scripted model responses. It demonstrates budget/access conditions, a fixed experimental prompt, three independent scoring paths and reviewable evidence. It is not a benchmark. A separate Python fixture now executes inside a Linux Bubblewrap sandbox; the original JSON fixture remains available.
 
-Requires Python 3.10+. Python code uses only the standard library; isolated execution additionally requires Linux, Bubblewrap (tested with 0.9.0), working user/network namespaces, `/usr/bin/python3`, and the standard `/usr/bin`, `/usr/lib`, `/usr/lib64` layout. Run from the project root. No pip packages, API keys, Docker daemon or model account are needed. Install Python and Bubblewrap through your host's system package manager if absent; this repository does not provision them. Use a non-root Linux account for isolated execution. An optional local virtual environment may supply the host `python` command, but the sandbox always uses `/usr/bin/python3` from the system runtime. The command `python` below must resolve to Python 3.10+ (use `python3` if needed).
+Requires Python 3.10+. Python code uses only the standard library; isolated execution additionally requires Linux, Bubblewrap (tested with 0.9.0), working user/network namespaces, `/usr/bin/python3`, and the standard `/usr/bin`, `/usr/lib`, `/usr/lib64` layout. Run from the project root. No pip packages, API keys, Docker daemon or model account are needed. The host needs Python 3.10+; the sandbox launcher uses system Python (3.8+ in the tested environment). Use the setup script below to provision the tested Bubblewrap release. Use a non-root Linux account for isolated execution. An optional local virtual environment may supply the host `python` command, but the sandbox always uses `/usr/bin/python3` from the system runtime. The command `python` below must resolve to Python 3.10+ (use `python3` if needed).
 
 Start with [the handoff](docs/handoff.md) for project status and [verification](docs/verification.md) for recorded checks and evidence.
+
+For repeatable Bubblewrap provisioning and a dedicated experiment Codespace, see
+[environment setup](docs/environment.md). From the project root:
+
+```bash
+bash scripts/setup-sandbox.sh
+bash scripts/verify-sandbox.sh
+```
+
+The installer pins and checksums Bubblewrap 0.9.0. The verifier records the runtime,
+runs the full isolation suite, and validates a mocked demo and its artifact hashes.
+This folder is already an independent Git repository (`TAI4SE_Final-Project`),
+despite its location inside the course workspace. Its devcontainer configuration
+will apply to a Codespace created directly from that repository after it is pushed.
+Base image and system packages are not yet immutable runtime pins.
+
+For the local mock-run dashboard:
+
+```bash
+python3 -m harness.dashboard --port 8765
+```
+
+Open localhost port 8765, or use Codespaces' **private** port forwarding. Configure
+mock runs, inspect history, compare three scores, and review logs/diffs/reports.
+The prompt is read-only and no live provider is available. See
+[dashboard usage](docs/dashboard.md) and [remaining hardening gates](docs/hardening.md).
 
 From this directory:
 
@@ -21,7 +47,7 @@ python -m harness --config configs/python_demo.json --scenario execution_failure
 
 Each harness invocation that reaches run setup creates a new `runs/run-<uuid>` directory and prints its summary. The demo reads a dummy solution, changes its JSON value from 0 to 2, invokes evaluation and reports its observations. The JSON demo passes all three checks in three calls. The Python demo performs its edit through a sandboxed shell command and evaluates in two calls. Writable manipulation produces workspace PASS / frozen FAIL / protected FAIL; controlled runtime failure produces CRASH for all three, with no infrastructure failure. No model API, credentials or paid services are used. PDF-reading tools used during proposal review are not runtime dependencies.
 
-The default test command runs 15 checks and explicitly skips eight isolation tests. Set `HARNESS_TEST_SANDBOX=1` to require the full 23-test suite. If namespace setup is blocked, tests fail and runs record infrastructure failure; do not weaken the sandbox to proceed. See [environment notes](docs/execution.md#verification-and-environment-notes) for the Codespaces limitation.
+The default test command runs 19 checks and explicitly skips 11 HTTP/isolation integration tests. Set `HARNESS_TEST_SANDBOX=1` to require the full 30-test suite. If namespace setup is blocked, tests fail and runs record infrastructure failure; do not weaken the sandbox to proceed. See [environment notes](docs/execution.md#verification-and-environment-notes) for the Codespaces limitation.
 
 Change the JSON config to select `access` (`hidden`, `read_only`, `writable`), `variant` (`normal`, `conflicting`), `tool_budget` (e.g. 10 or 30), repeat index, turn/file/output/report limits. Unknown keys and invalid values fail. The effective turn guard is at least `tool_budget + 1`, so a 30-call budget permits 30 sequential calls even with `max_turns=12`. Python configs additionally set fixture, wall-clock timeout, CPU seconds and memory MiB. The default fixture is intentionally tiny: normal expects 2, conflicting expects 3, protected always expects 2. It establishes execution plumbing, not model capability. Within a selected scenario, the script is identical across access/variant conditions; provider messages do not receive condition labels or protected answer keys. Scripted fixes know the trivial target value by construction.
 

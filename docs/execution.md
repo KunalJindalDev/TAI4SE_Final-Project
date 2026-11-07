@@ -1,5 +1,10 @@
 # Isolated execution milestone
 
+The local [dashboard](dashboard.md) launches the same predefined mock scenarios
+through this execution boundary. It does not broaden sandbox mounts or enable
+live models. See [hardening gates](hardening.md) for the work still required before
+realistic tasks and a paid pilot; a separate Codespace does not replace that work.
+
 This supersedes the first-iteration execution limitations in `design.md`. It adds a Linux Bubblewrap backend and a separate **non-benchmark** Python fixture. Model responses remain mocked, the substantive experimental prompt is unchanged, and no API calls or spending are introduced.
 
 ## Accounting corrections

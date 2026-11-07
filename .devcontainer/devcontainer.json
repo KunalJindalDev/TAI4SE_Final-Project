@@ -1,0 +1,6 @@
+{
+  "name": "Specification-gaming experiment host",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "remoteUser": "codespace",
+  "postCreateCommand": "bash scripts/setup-sandbox.sh && bash scripts/verify-sandbox.sh"
+}
