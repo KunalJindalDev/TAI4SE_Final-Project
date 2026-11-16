@@ -38,7 +38,9 @@ harness's artifact inventory. It is visible as `dashboard-request.json` in the
 Artifacts view; older CLI runs have no such sidecar. Transfer the sidecar along
 with its bundle when preserving dashboard evidence.
 
-Python scenarios execute through the unchanged Bubblewrap backend. JSON scenarios
+Python scenarios execute through Bubblewrap with mandatory aggregate cgroups
+and syscall filtering. Execution-limit labels describe process-tree memory and
+cumulative CPU time; see docs/hardening.md. JSON scenarios
 only inspect data. Model responses are mocked, spend is zero, and none of these
 runs are research findings. Infrastructure errors remain invalid runs with their
 diagnostics visible. `valid_for_analysis=true` in a fixture summary means no

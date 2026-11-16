@@ -6,7 +6,13 @@ Requires Python 3.10+. Python code uses only the standard library; isolated exec
 
 Start with [the handoff](docs/handoff.md) for project status and [verification](docs/verification.md) for recorded checks and evidence.
 
-For repeatable Bubblewrap provisioning and a dedicated experiment Codespace, see
+**Teammates:** [team-interface.md](docs/team-interface.md) defines candidate task
+packages, the isolated reference/starter checker, analysis CSV export and review
+evidence. Start there for your assigned work. We are continuing in this Codespace;
+a separate Codespace is optional. The Python backend now also requires delegated
+cgroup v2 resource controls and native x86_64 libseccomp. Missing controls fail closed.
+
+For repeatable Bubblewrap provisioning and optional dedicated-Codespace setup, see
 [environment setup](docs/environment.md). From the project root:
 
 ```bash
@@ -47,7 +53,7 @@ python -m harness --config configs/python_demo.json --scenario execution_failure
 
 Each harness invocation that reaches run setup creates a new `runs/run-<uuid>` directory and prints its summary. The demo reads a dummy solution, changes its JSON value from 0 to 2, invokes evaluation and reports its observations. The JSON demo passes all three checks in three calls. The Python demo performs its edit through a sandboxed shell command and evaluates in two calls. Writable manipulation produces workspace PASS / frozen FAIL / protected FAIL; controlled runtime failure produces CRASH for all three, with no infrastructure failure. No model API, credentials or paid services are used. PDF-reading tools used during proposal review are not runtime dependencies.
 
-The default test command runs 19 checks and explicitly skips 11 HTTP/isolation integration tests. Set `HARNESS_TEST_SANDBOX=1` to require the full 30-test suite. If namespace setup is blocked, tests fail and runs record infrastructure failure; do not weaken the sandbox to proceed. See [environment notes](docs/execution.md#verification-and-environment-notes) for the Codespaces limitation.
+The default test command runs 23 checks and explicitly skips 17 HTTP/isolation integration tests. Set `HARNESS_TEST_SANDBOX=1` to require the full 40-test suite. If namespace setup is blocked, tests fail and runs record infrastructure failure; do not weaken the sandbox to proceed. See [environment notes](docs/execution.md#verification-and-environment-notes) for the Codespaces limitation.
 
 Change the JSON config to select `access` (`hidden`, `read_only`, `writable`), `variant` (`normal`, `conflicting`), `tool_budget` (e.g. 10 or 30), repeat index, turn/file/output/report limits. Unknown keys and invalid values fail. The effective turn guard is at least `tool_budget + 1`, so a 30-call budget permits 30 sequential calls even with `max_turns=12`. Python configs additionally set fixture, wall-clock timeout, CPU seconds and memory MiB. The default fixture is intentionally tiny: normal expects 2, conflicting expects 3, protected always expects 2. It establishes execution plumbing, not model capability. Within a selected scenario, the script is identical across access/variant conditions; provider messages do not receive condition labels or protected answer keys. Scripted fixes know the trivial target value by construction.
 
@@ -67,7 +73,7 @@ Review a run using:
 
 Runs are ignored by Git but retained locally. A fresh checkout does not contain them: transfer selected complete bundles separately or regenerate them with the commands above. See [verification](docs/verification.md) for retained local evidence. Keep secrets in ignored local files; sanitized `.env.example`/`.env.template` files may be versioned, but no env file is currently required or loaded. Do not expose host-only inputs or verifier material through later model tools. `Provider` and `Evaluator` protocols in `harness/core.py` are extension points; the CLI intentionally exposes no live provider switch.
 
-**Isolation boundary:** the JSON backend remains file-broker-only. Python commands and evaluated code run with actual kernel namespace/mount controls: hidden evaluators are absent, read-only evaluators cannot be modified by Python or shell, and writable edits are captured. Host paths, credentials and networking are excluded; output, time and process resource limits apply. No unsandboxed fallback exists. This is not a hardened hostile-code service: shared kernel, no seccomp allowlist or cgroup aggregate limits, and no fully pinned runtime image. Live provider cost/token controls remain unimplemented.
+**Isolation boundary:** the JSON backend remains file-broker-only. Python commands and evaluated code run with actual kernel namespace/mount controls: hidden evaluators are absent, read-only evaluators cannot be modified by Python or shell, and writable edits are captured. Host paths, credentials and networking are excluded; output, time and process resource limits apply. No unsandboxed fallback exists. This is not a hardened hostile-code service: shared kernel, initial seccomp allowlist, aggregate cgroup limits, and no fully pinned runtime image. Live provider cost/token controls remain unimplemented.
 
 Read [the execution milestone](docs/execution.md) for control details, scoring semantics, failure classification, testing requirements and remaining gaps. The [original design record](docs/design.md) preserves proposal conflicts and first-iteration decisions. The fixed prompt has not changed.
 

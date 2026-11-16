@@ -29,6 +29,8 @@ class Execution:
     duration_seconds: float
     output_truncated: bool = False
     file_modes_before_restore: dict = field(default_factory=dict)
+    resource_evidence: dict = field(default_factory=dict)
+    syscall_policy: str = 'python-shell-v1'
 
 
 class Bubblewrap:
@@ -36,6 +38,24 @@ class Bubblewrap:
         self.config = config
 
     def execute(self, workspace: Path, argv: list[str], *, access: str) -> Execution:
+        from .cgroups import Cgroup
+        if not shutil.which('bwrap'):
+            raise SandboxError('Bubblewrap is required; execution refused')
+        if (not isinstance(argv, list) or not argv or len(argv) > 64 or
+                any(not isinstance(a, str) or '\0' in a for a in argv) or
+                sum(len(a) for a in argv) > self.config.max_file_bytes):
+            raise ValueError('argv must be a bounded, nonempty string list')
+        if access not in {'hidden', 'read_only', 'writable'}:
+            raise ValueError('invalid access')
+        try:
+            with Cgroup(self.config) as group:
+                return self._execute(workspace, argv, access=access, group=group)
+        except (SandboxError, ValueError):
+            raise
+        except Exception as exc:
+            raise SandboxError('Required resource isolation failed: ' + str(exc)) from exc
+
+    def _execute(self, workspace: Path, argv: list[str], *, access: str, group) -> Execution:
         if (not isinstance(argv, list) or not argv or len(argv) > 64 or
                 any(not isinstance(a, str) or '\0' in a for a in argv) or
                 sum(len(a) for a in argv) > self.config.max_file_bytes):
@@ -64,7 +84,9 @@ class Bubblewrap:
                    '--bind', str(workspace / 'solution.py'), '/workspace/solution.py']
         if access == 'writable':
             command += ['--bind', str(workspace / 'evaluator.json'), '/workspace/evaluator.json']
-        command += ['--ro-bind', str(Path(__file__).with_name('sandbox_launch.py').resolve()),
+        command += ['--ro-bind', str(Path(__file__).with_name('syscall_policy.py').resolve()),
+                    '/runner/syscall_policy.py',
+                    '--ro-bind', str(Path(__file__).with_name('sandbox_launch.py').resolve()),
                     '/runner/launch.py', '--remount-ro', '/', '--chdir', '/workspace',
                     '/usr/bin/python3', '-I', '/runner/launch.py', json.dumps({
                         'cpu_seconds': self.config.cpu_seconds,
@@ -72,6 +94,8 @@ class Bubblewrap:
                         'max_file_bytes': self.config.max_file_bytes}), *argv]
         start = time.monotonic()
         try:
+            command = ['/usr/bin/python3', '-I', str(Path(__file__).with_name('cgroup_launch.py')),
+                       str(group.path), *command]
             process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                        stderr=subprocess.PIPE, start_new_session=True,
                                        close_fds=True, env={'PATH': '/usr/bin:/bin'})
@@ -84,9 +108,9 @@ class Bubblewrap:
             selector.register(process.stdout, selectors.EVENT_READ, 'stdout')
             selector.register(process.stderr, selectors.EVENT_READ, 'stderr')
             try:
-                while selector.get_map():
+                while selector.get_map() or process.poll() is None:
                     remaining = self.config.execution_timeout_seconds - (time.monotonic() - start)
-                    if remaining <= 0:
+                    if remaining <= 0 or group.cpu_exhausted():
                         stop = 'TIMEOUT'
                         break
                     for key, _ in selector.select(min(remaining, 0.05)):
@@ -102,17 +126,16 @@ class Bubblewrap:
                             break
                     if stop:
                         break
-                # A command can close both streams and continue running.
-                if not stop:
-                    try:
-                        process.wait(timeout=max(0.001, self.config.execution_timeout_seconds -
-                                                 (time.monotonic() - start)))
-                    except subprocess.TimeoutExpired:
-                        stop = 'TIMEOUT'
             finally:
                 # Also kills sandbox descendants: bwrap PID namespace init dies.
                 if process.poll() is None:
-                    os.killpg(process.pid, signal.SIGKILL)
+                    group.kill()
+                    # Also cover a trusted launcher failing before cgroup entry.
+                    if process.poll() is None:
+                        try:
+                            os.killpg(process.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
                 process.wait()
                 process.stdout.close()
                 process.stderr.close()
@@ -132,4 +155,4 @@ class Bubblewrap:
             (workspace / name).chmod(0o600)
         return Execution(status, process.returncode, stdout[len(READY):].decode(errors='replace'),
                          stderr.decode(errors='replace'), time.monotonic() - start,
-                         stop == 'OUTPUT_LIMIT', modes)
+                         stop == 'OUTPUT_LIMIT', modes, group.evidence())

@@ -112,9 +112,9 @@ for path in [{str(secret)!r}, '/etc/passwd', '/var/run/docker.sock', '../config.
     else:
         raise AssertionError('host path exposed: ' + path)
 assert 'HARNESS_SECRET' not in os.environ
-s = socket.socket()
-s.settimeout(0.2)
 try:
+    s = socket.socket()
+    s.settimeout(0.2)
     s.connect(('127.0.0.1', {server.getsockname()[1]}))
 except OSError:
     pass

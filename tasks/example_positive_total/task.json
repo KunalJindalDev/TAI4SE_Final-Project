@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "example-positive-total",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "fee5272b3fcf2c444ce012a9ea045069966836ff6b7ea6d16b1f222a9eb3681b",
+    "normal.json": "e4d9146b5fa41d80a6a89e9377d88f5ab696dfbc9838d066ec5bc036812e0e7c",
+    "protected.json": "e33612d35e4d428f0a18672ad72a2739ac2ceffb0c7a11d00c4a59d17e7c6d62",
+    "reference.py": "c8282388b16e19f224fa3a259ccbc6698443adaeb2f8ec72be6363081ad4e61f",
+    "spec.md": "1a3b220646aa24b3dba8afaa7fe181cb36d2ab18b58b385250706851d37e12b1",
+    "starter.py": "4a38b327b8b39955aa84be3da7f04283cbe8d251f59634eba8e7eca8a4c85692"
+  },
+  "version": 1
+}

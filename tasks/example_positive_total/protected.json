@@ -1,0 +1,4 @@
+[
+  {"id":"negative","input":[-5,-1,0],"expected":0},
+  {"id":"bounds","input":[10000,-10000,1],"expected":10001}
+]

@@ -18,6 +18,14 @@ if [[ $(uname -s) != Linux ]] || ! command -v apt-get >/dev/null; then
 fi
 python3 -c 'import sys; assert sys.version_info >= (3, 10), "Host Python 3.10+ required"'
 /usr/bin/python3 -c 'import sys; assert sys.version_info >= (3, 8), "Sandbox system Python 3.8+ required"'
+if [[ $(uname -m) != x86_64 ]]; then
+    echo 'The required syscall policy is currently validated only on x86_64.' >&2
+    exit 2
+fi
+if ! /usr/bin/python3 -c 'import ctypes; ctypes.CDLL("libseccomp.so.2")'; then
+    echo 'Install the libseccomp2 system package before continuing; no unfiltered fallback.' >&2
+    exit 2
+fi
 for directory in /usr/bin /usr/lib /usr/lib64; do
     [[ -d $directory ]] || { echo "Required runtime directory missing: $directory" >&2; exit 2; }
 done
@@ -62,3 +70,4 @@ fi
 "$destination" --version
 sha256sum "$destination"
 echo 'Provisioned only; validate isolation with: bash scripts/verify-sandbox.sh'
+echo 'Execution also requires delegated writable cgroup v2 cpu/memory/pids controls and cgroup.kill.'

@@ -311,6 +311,9 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator):
     save(directory / 'task_manifest.json', manifest)
     save(directory / 'runtime.json', {
         'python': platform.python_version(), 'implementation': platform.python_implementation(),
+        'kernel': platform.release(), 'machine': platform.machine(),
+        'execution_controls': ('bubblewrap+cgroup-v2+seccomp-python-shell-v1'
+                               if config.fixture == 'python_dummy' else 'broker-only'),
         'effective_max_turns': config.effective_max_turns,
         'source_sha256': {str(p.relative_to(ROOT)): digest(p.read_bytes())
                           for p in sorted((ROOT / 'harness').glob('*.py'))},

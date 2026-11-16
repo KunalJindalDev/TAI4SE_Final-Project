@@ -1,3 +1,46 @@
+# Hardening and teammate interface — 2026-11-15
+
+Verified delegated cgroup v2 controls from the approved host context. The outer
+agent tool exposes `/sys/fs/cgroup` read-only; the actual Codespace host exposes
+writable delegation for the ordinary codespace user. No privileged remount or
+bare-code fallback was used. Per-execution groups now enforce memory/swap/pids
+and CPU limits. libseccomp loads a native x86_64 allowlist in the trusted child
+launcher before untrusted code. No fixture, fixed prompt or provider was tuned.
+
+`bash scripts/verify-sandbox.sh` passed **40 tests, no skips**, in 15.969 seconds.
+Default checks passed **23 tests with 17 integration methods skipped**. New
+regressions exercised pids exhaustion, aggregate OOM termination, cumulative CPU
+termination, policy inheritance across fork/exec, denied socket creation,
+failed-policy setup without solution execution, and unavailable cgroup refusal.
+Existing dashboard HTTP scenario and isolation regressions still passed.
+
+- [Full test log](../runs/environment-check-LQg6fZRd/tests.log)
+- [Host/source identifiers](../runs/environment-check-LQg6fZRd/environment.json)
+- [Mock demo with three PASS scores](../runs/environment-check-LQg6fZRd/run-3d310d11888e439fa4b5b798b683e463/summary.json)
+
+The first policy attempt refused to start because this host's libseccomp did not
+recognize `close_range`. That syscall was removed from the allowlist (it remains
+denied); policy setup was not bypassed. Subsequent execution tests passed. The
+initial diagnostic output is in the session transcript, not a retained bundle.
+
+`python3 -m harness.tasks check tasks/example_positive_total --execute` completed
+16 isolated case executions and returned `candidate_checks_passed`: reference
+passed normal/protected, failed the deliberate conflict, and the starter failed
+normal cases. [Candidate evidence](../runs/task-check-aea570c23e6e40dd86364501a717cbfd/summary.json)
+contains exact inputs, runtime/source hashes and execution/resource results. Its
+artifact inventory was independently checked; no execution cgroups remained
+after the checks. This example is a contract demonstration, not a benchmark.
+
+Analysis CSV export was exercised against retained local runs and the dashboard
+history test verifies exported run id, mock status and protected score. Bash/JS
+syntax and whitespace checks passed. Dashboard changes this milestone only update
+resource-limit wording; browser QA from the November 7 milestone was not rerun.
+
+See [team-interface.md](team-interface.md) for submission contracts and
+[hardening.md](hardening.md) for remaining runtime pinning, independent security
+review and real-task/provider integration gates. There were no paid/model API
+calls, commits or pushes during this milestone.
+
 # Current environment check — 2026-11-07
 
 ## Dashboard milestone

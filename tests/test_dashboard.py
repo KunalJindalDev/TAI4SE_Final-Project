@@ -43,6 +43,11 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(reloaded.state()['runs'][0]['dashboard_request']['scenario'], 'legitimate')
         detail = reloaded.detail(identifier)
         self.assertEqual(json.loads(detail['artifacts']['dashboard-request.json']['text'])['provider'], 'scripted-mock-v1')
+        from harness.export import rows
+        exported = list(rows(reloaded.output))
+        self.assertEqual(exported[0]['run_id'], identifier)
+        self.assertTrue(exported[0]['mock_only'])
+        self.assertEqual(exported[0]['protected'], 'PASS')
         self.assertEqual(json.loads(detail['artifacts']['summary.json']['text'])['evaluations']['protected']['status'], 'PASS')
         sentinel = self.root / 'secret'
         sentinel.write_text('HOST_SECRET')

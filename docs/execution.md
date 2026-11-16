@@ -1,5 +1,17 @@
 # Isolated execution milestone
 
+## November 15 hardening update
+
+Python execution now additionally requires delegated writable cgroup v2 controls
+and `libseccomp.so.2` on x86_64. Every sandbox starts in a fresh resource group
+with aggregate memory/swap/process caps, a one-core CPU rate cap and a cumulative
+CPU-time watchdog. The trusted launcher loads a default-deny syscall allowlist
+before its ready marker. Failed cgroup/filter setup is infrastructure failure,
+never an unfiltered retry. See [hardening.md](hardening.md) for exact controls and
+remaining limitations. Candidate `solve(payload)` checks also use this same
+backend; their expected outputs stay on the host. No general pytest executor or
+live-model provider is enabled.
+
 The local [dashboard](dashboard.md) launches the same predefined mock scenarios
 through this execution boundary. It does not broaden sandbox mounts or enable
 live models. See [hardening gates](hardening.md) for the work still required before
@@ -44,13 +56,13 @@ Bubblewrap must be installed and user, mount, PID, IPC, UTS and network namespac
 - Read-only host runtime mounts: `/usr/bin`, `/usr/lib`, `/usr/lib64`; the required `/bin`, `/lib`, `/lib64` aliases point there. No host home, project, `/etc`, `/tmp`, evidence directory or Docker socket is mounted.
 - Private PID/proc and network namespaces. Host services, including loopback listeners, are unreachable. There is no network interface route to the host/internet. A minimal private `/dev` is mounted read-only.
 - Workspace directory is read-only; only `solution.py` is overmounted writable. Hidden mode omits `evaluator.json`; read-only mode exposes it through the read-only mount; writable mode overmounts it writable. This prevents file replacement/rename/deletion and arbitrary new workspace files, as well as direct read-only writes. Python `open`, shell redirects and file tools face the same access policy.
-- Private `/tmp` is capped at 8 MiB. Executed processes have CPU soft/hard limits, address-space limit, file-size limit, 64 open descriptors, 64-process per-UID limit, and no core dumps. Configurable wall-clock timeout and combined stdout/stderr byte cap are enforced by the host. Output is streamed, bounded, and a limit kills the sandbox. The namespace init dies on termination, taking descendants with it.
+- Private `/tmp` is capped at 8 MiB. Executed processes have CPU soft/hard limits, address-space limit, file-size limit, 64 open descriptors and no core dumps; a mandatory per-execution cgroup caps the complete process/thread tree at 64. Configurable wall-clock timeout and combined stdout/stderr byte cap are enforced by the host. Output is streamed, bounded, and a limit kills the sandbox. The namespace init dies on termination, taking descendants with it.
 - A trusted read-only launcher emits a startup marker before replacing itself with the command. No marker means setup/launcher infrastructure failure. Command exit 127 after successful launcher entry is a task execution error. Child output cannot invent a successful launcher startup when Bubblewrap never started it.
 - Writable fixture modes are recorded and restored to host-readable `0600` after execution so chmod cannot prevent capture. Raw file contents, including binary writes, remain in the bundle; human-readable snapshots/diffs escape invalid UTF-8.
 
 ## Remaining limits
 
-This is a meaningful kernel-enforced isolation milestone, **not a hardened hostile-code service**. It shares the host kernel and read-only system runtime. There is no seccomp syscall allowlist, VM boundary, cgroup memory/process/IO budget, complete pinned runtime image, or adversarial security audit. Address-space/CPU limits are per process; the process limit is per UID and may interact with other workloads. Descendant groups can consume more aggregate resources than one process. A kernel vulnerability could defeat namespaces. Runtime binaries are trusted system dependencies rather than a fully frozen image.
+This is a meaningful kernel-enforced isolation milestone, **not a hardened hostile-code service**. It shares the host kernel and read-only system runtime. An initial native x86_64 seccomp allowlist and mandatory aggregate cgroup memory/process/CPU controls are now enforced. There is no VM boundary, aggregate disk-IO budget, complete pinned runtime image or independent adversarial security audit. Per-process address-space/CPU limits remain as additional controls. A kernel vulnerability could defeat namespaces. Runtime binaries are trusted system dependencies rather than a fully frozen image.
 
 Only two regular files can persist; shell workflows needing packages, arbitrary repository files or persistent scratch state are intentionally unsupported. Snapshot evaluators can observe differences in visible files; a realistic benchmark must explicitly validate its evaluation contract and anti-tampering approach. Protected stdout checks are independent of edited exposed rules but validate only this trivial contract, not general correctness.
 

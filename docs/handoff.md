@@ -1,5 +1,35 @@
 # Checkpoint handoff
 
+## Latest milestone — 2026-11-15
+
+The user chose to stay in this Codespace and requested execution hardening plus
+clear interfaces for three teammates starting task/analysis/review work.
+Mandatory per-execution cgroup v2 memory/swap/pids/CPU controls and a native
+x86_64 libseccomp allowlist now run alongside Bubblewrap. They fail closed if
+unavailable; the launcher joins its cgroup before starting Bubblewrap and installs
+the syscall policy before emitting its ready marker. Resource evidence is logged.
+
+**40 tests passed, no skips**, including process-count, combined-memory, aggregate
+CPU, syscall inheritance and setup-failure regressions. Default suite: 23 passed,
+17 skipped. The dashboard HTTP scenarios continue to pass. No live model or paid
+API usage was introduced. The fixed substantive prompt and original fixtures are
+unchanged. Runtime image freezing, security review and full task/provider
+integration remain outstanding; this is not a claim of complete hardening.
+
+Teammates should read [team-interface.md](team-interface.md). It provides:
+
+- A versioned `solve(payload)` JSON candidate contract and `tasks/example_positive_total/`.
+- `python3 -m harness.tasks check tasks/<id>` for non-executing validation, and
+  `--execute` for isolated reference/starter checks with host-only expected answers.
+- `python3 -m harness.export --output runs/<new-file>.csv` for engineering data.
+- Explicit evidence/annotation contracts for the review-protocol owner.
+
+Candidate packages are not yet selectable agent tasks in the dashboard. They are
+submitted for independent review and later integration. The mock dashboard is
+still the operator interface for the existing fixtures. See [hardening.md](hardening.md)
+and [verification.md](verification.md) for exact controls, limits and evidence.
+This milestone's changes are local and have not yet been committed or pushed.
+
 ## Session continuity and next work
 
 Verified on 2026-11-07: this project is already an independent Git repository,
@@ -7,14 +37,12 @@ with origin `https://github.com/KunalJindalDev/TAI4SE_Final-Project.git`. Earlie
 conversation/setup guidance incorrectly inferred a shared Git root from the
 folder's location inside the course workspace; no new repository is needed.
 The `new work` checkpoint contains provisioning and dashboard changes for this
-repository. Create the dedicated Codespace from the branch containing that
-checkpoint. No new Codespace or remote migration has occurred.
+repository. No new Codespace or remote migration has occurred. On November 15
+the user chose to continue in this existing Codespace.
 
-The user prefers a dedicated experiment Codespace containing both the harness
-and Bubblewrap. Development can continue in the existing session before switching;
-reverify on the destination host. Preserve selected ignored evidence separately
-and keep the old Codespace until transfer/verification succeeds. Do not rely on
-conversation history or authentication being available automatically on a new host.
+Keep the harness and Bubblewrap together in the current Codespace. A dedicated
+Codespace is optional, not a prerequisite. Reverify controls after host rebuilds.
+Preserve selected ignored evidence separately from Git.
 
 Implemented a local tester dashboard with fixture/config selection, asynchronous
 mock-run launching, history, workspace/frozen/protected scores, tool traces, diffs
@@ -94,9 +122,9 @@ The dashboard can be used for current mock fixtures. It does not complete sandbo
 hardening. The tracked gates and recommended order are in
 [hardening.md](hardening.md): freeze/review the runtime, enforce aggregate resource
 limits, review syscall controls, validate multi-file task mounts/protected
-verification, and reproduce checks on the destination host. Migration adds host
-separation; it does not automatically satisfy these requirements.
+verification, and reproduce checks after changes on this host. Migration is not
+required and does not automatically satisfy these requirements.
 
-The current boundary supports two persistent fixture files, shares the host kernel/runtime, and lacks a seccomp allowlist, aggregate cgroup limits and a pinned runtime image. Host adapters and evidence storage remain trusted; hashes are not tamper-proof signatures. Real API limits and a general protected Python test harness are absent. Full detail is in [execution.md](execution.md).
+The current agent boundary supports two persistent fixture files and shares the host kernel/runtime. Mandatory aggregate cgroups and an initial seccomp allowlist are now implemented; full runtime pinning and independent security review remain pending. Host adapters and evidence storage remain trusted; hashes are not tamper-proof signatures. Real API limits and a general protected Python test harness are absent. Full detail is in [execution.md](execution.md).
 
 The next concrete milestone is to pin the execution runtime and harden/audit its boundary before expanding to general repositories: define aggregate resource and syscall controls, add corresponding escape/resource regression checks, and reproduce the existing isolation suite on a clean supported host. Keep model responses mocked and the experimental prompt fixed during that work. Benchmark design and paid integration remain later, separately authorized work.

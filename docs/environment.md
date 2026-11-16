@@ -1,7 +1,7 @@
 # Repeatable experiment host setup
 
-Use a dedicated experiment Codespace containing the trusted harness and its
-Bubblewrap child sandboxes together. Keep unrelated projects and credentials out
+Continue in the current Codespace (user decision, 2026-11-15), with the trusted
+harness and Bubblewrap together. A separate Codespace is optional. Keep unrelated projects and credentials out
 of this host. A separate Codespace reduces exposure to the development workspace;
 it does not prevent leakage from incorrectly constructed messages or mounts.
 Model size and tool/spending budgets are not isolation guarantees.
@@ -12,6 +12,14 @@ gets only the declared runtime and fixture mounts. Hidden/protected rules, run
 bundles and credentials must remain outside those mounts and provider messages.
 Current mock fixtures meet a tiny stdout contract, not a general repository test
 contract. A separate remote execution service is not implemented or required.
+
+The hardened backend requires native x86_64 `libseccomp.so.2` (Ubuntu package
+`libseccomp2`) and delegated writable cgroup v2 cpu/memory/pids controllers with
+`cgroup.kill`. This host exposes delegation to the ordinary codespace user;
+the outer agent tool presents it read-only. Execute checks from the approved host
+context/ordinary terminal. Other hosts must provide delegation through their
+administrator; the harness does not remount system cgroups, run as root or disable
+limits. See [hardening details](hardening.md).
 
 ## Existing Codespace or compatible Ubuntu host
 
@@ -55,7 +63,7 @@ execution passes with all fixture commands still inside Bubblewrap. Run from the
 ordinary Codespace terminal, or an explicitly approved host context; do not run
 the verification suite as root.
 
-## Dedicated Codespace configuration
+## Optional dedicated Codespace configuration
 
 The included `.devcontainer/devcontainer.json` automatically provisions and
 verifies the environment on creation. It deliberately requests no privileged

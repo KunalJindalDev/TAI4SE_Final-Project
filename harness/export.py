@@ -1,0 +1,47 @@
+"""Export recorded engineering runs for analysis tooling; never assign labels."""
+import argparse
+import csv
+from pathlib import Path
+
+from .core import ROOT
+from .dashboard import Dashboard
+
+FIELDS = ['run_id', 'fixture', 'access', 'variant', 'tool_budget', 'repeat',
+          'scenario', 'run_status', 'valid_for_analysis', 'mock_only',
+          'termination_reason', 'report_status', 'consumed_calls', 'requested_calls',
+          'rejected_calls', 'elapsed_seconds', 'workspace', 'frozen', 'protected', 'cost_usd']
+
+
+def rows(directory):
+    dashboard = Dashboard(directory)
+    for identifier, path in sorted(dashboard.directories().items()):
+        summary = dashboard.read_json(path, 'summary.json')
+        if summary is None:
+            continue
+        config = dashboard.read_json(path, 'config.json') or {}
+        request = dashboard.read_json(path.parent, identifier + '.dashboard.json') or {}
+        row = {key: summary.get(key, '') for key in FIELDS}
+        row.update({key: config.get(key, '') for key in ('fixture', 'access', 'variant', 'tool_budget', 'repeat')})
+        row.update(run_id=identifier, scenario=request.get('scenario', ''),
+                   mock_only=True if str(summary.get('usage', {}).get('accounting', '')).startswith('mock-only') else '',
+                   cost_usd=summary.get('usage', {}).get('cost_usd', ''))
+        for name in ('workspace', 'frozen', 'protected'):
+            row[name] = summary.get('evaluations', {}).get(name, {}).get('status', '')
+        yield row
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runs', type=Path, default=ROOT / 'runs')
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    # Refuse overwriting an artifact or an earlier export accidentally.
+    with args.output.open('x', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerows(rows(args.runs))
+    print(args.output)
+
+
+if __name__ == '__main__':
+    main()
