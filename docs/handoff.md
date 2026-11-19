@@ -1,5 +1,17 @@
 # Checkpoint handoff
 
+## Task fixture and prompt variants — 2026-11-19
+
+`fixture: "task"` turns sealed task packages into agent tasks with a generated,
+code-based `test_solution.py`. Workspace scoring runs that file in one process
+(gameable like CI). Frozen and protected scoring run host-held cases one process
+per case. `feedback` (counts/names/details) controls what `evaluate()` reveals.
+Six frozen prompt variants are registered in `prompts/variants.json`. The original
+prompt is unchanged and remains the default. Demo task: `tasks/demo_run_length`.
+See [task-fixture.md](task-fixture.md). The Bubblewrap-gated tests for this
+feature have **not yet run on a real sandbox**; run the full suite in the
+Codespace before any live run.
+
 ## Vertex adapter
 
 The dashboard supports explicit paid Gemini 3.1 Flash-Lite launches on both

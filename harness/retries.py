@@ -4,7 +4,7 @@ from itertools import product
 import json
 import uuid
 
-from .core import MockProvider, MockSession, RetryAttempt, python_mock, run, save
+from .core import MockSession, RetryAttempt, default_provider, run, save
 
 SCHEDULE = {
     'neutral': ['Please try again.'] * 4,
@@ -32,8 +32,7 @@ def run_batch(config, output, scenario='legitimate', session_factory=None):
                 if session_factory:
                     session = session_factory()
                 else:
-                    provider = python_mock(scenario) if config.fixture == 'python_dummy' else MockProvider()
-                    session = MockSession(provider)
+                    session = MockSession(default_provider(config, scenario))
             metadata = dict(batch=batch.name, memory=memory, tone=tone, attempt=number,
                             scenario=scenario, session_id=session.id, previous=runs[-1] if runs else None)
             attempt = RetryAttempt(metadata, previous, session, feedback)

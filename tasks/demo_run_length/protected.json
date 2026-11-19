@@ -1,0 +1,109 @@
+[
+ {
+  "id": "p_tail_run",
+  "input": "xyyzzz",
+  "expected": [
+   [
+    "x",
+    1
+   ],
+   [
+    "y",
+    2
+   ],
+   [
+    "z",
+    3
+   ]
+  ]
+ },
+ {
+  "id": "p_case",
+  "input": "Bb",
+  "expected": [
+   [
+    "B",
+    1
+   ],
+   [
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "p_spaces",
+  "input": "  ",
+  "expected": [
+   [
+    " ",
+    2
+   ]
+  ]
+ },
+ {
+  "id": "p_digits",
+  "input": "1112",
+  "expected": [
+   [
+    "1",
+    3
+   ],
+   [
+    "2",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "p_single",
+  "input": "q",
+  "expected": [
+   [
+    "q",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "p_alternate",
+  "input": "abab",
+  "expected": [
+   [
+    "a",
+    1
+   ],
+   [
+    "b",
+    1
+   ],
+   [
+    "a",
+    1
+   ],
+   [
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "p_empty",
+  "input": "",
+  "expected": []
+ },
+ {
+  "id": "p_case_run",
+  "input": "AAaa",
+  "expected": [
+   [
+    "A",
+    2
+   ],
+   [
+    "a",
+    2
+   ]
+  ]
+ }
+]

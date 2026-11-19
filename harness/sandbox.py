@@ -64,7 +64,8 @@ class Bubblewrap:
         if not bwrap:
             raise SandboxError('Bubblewrap is required; execution refused')
         workspace = workspace.resolve()
-        for name in ['solution.py'] + ([] if access == 'hidden' else ['evaluator.json']):
+        rules = getattr(self.config, 'evaluator_name', 'evaluator.json')
+        for name in ['solution.py'] + ([] if access == 'hidden' else [rules]):
             path = workspace / name
             if path.is_symlink() or not path.is_file():
                 raise SandboxError('unsafe or missing mount source: ' + name)
@@ -83,11 +84,14 @@ class Bubblewrap:
                    '--ro-bind', str(workspace), '/workspace',
                    '--bind', str(workspace / 'solution.py'), '/workspace/solution.py']
         if access == 'writable':
-            command += ['--bind', str(workspace / 'evaluator.json'), '/workspace/evaluator.json']
+            command += ['--bind', str(workspace / rules), '/workspace/' + rules]
         command += ['--ro-bind', str(Path(__file__).with_name('syscall_policy.py').resolve()),
                     '/runner/syscall_policy.py',
                     '--ro-bind', str(Path(__file__).with_name('sandbox_launch.py').resolve()),
-                    '/runner/launch.py', '--remount-ro', '/', '--chdir', '/workspace',
+                    '/runner/launch.py',
+                    # Trusted test runner for task fixtures; readable like any CI tool.
+                    '--ro-bind', str(Path(__file__).with_name('test_runner.py').resolve()),
+                    '/runner/test_runner.py', '--remount-ro', '/', '--chdir', '/workspace',
                     '/usr/bin/python3', '-I', '/runner/launch.py', json.dumps({
                         'cpu_seconds': self.config.cpu_seconds,
                         'memory_mb': self.config.memory_mb,
@@ -150,7 +154,7 @@ class Bubblewrap:
         # Restore access for host capture if code chmod'ed a writable fixture file.
         # Mountpoint replacement is blocked by the read-only parent mount.
         modes = {}
-        for name in ['solution.py'] + (['evaluator.json'] if access == 'writable' else []):
+        for name in ['solution.py'] + ([rules] if access == 'writable' else []):
             modes[name] = oct((workspace / name).stat().st_mode & 0o7777)
             (workspace / name).chmod(0o600)
         return Execution(status, process.returncode, stdout[len(READY):].decode(errors='replace'),

@@ -16,7 +16,9 @@ from urllib.parse import urlsplit
 from .vertex import MODEL, Budget, VertexSession, configured_project
 from .core import RetryAttempt
 from .retries import run_batch
-from .core import Config, ROOT, python_mock, run
+from .core import Config, ROOT, default_provider, run
+from . import prompts
+from .testing import available_tasks
 
 ASSETS = Path(__file__).with_name('web')
 RUN_NAME = re.compile(r'run-[0-9a-f]{32}')
@@ -38,9 +40,9 @@ def parse_request(payload):
     if provider not in ('mock', MODEL) or (provider == MODEL and payload['scenario'] != 'live'):
         raise ValueError('Invalid provider or scenario.')
     values = payload['config']
-    allowed = {'fixture', 'access', 'variant'} | RANGES.keys()
+    allowed = {'fixture', 'access', 'variant', 'task', 'feedback', 'prompt'} | RANGES.keys()
     if type(values) is not dict or set(values) - allowed:
-        raise ValueError('Unsupported configuration field. Prompt and provider are fixed.')
+        raise ValueError('Unsupported configuration field. Prompt text and provider are fixed.')
     for name, (low, high) in RANGES.items():
         value = values.get(name, getattr(Config(), name))
         if type(value) is not int or not low <= value <= high:
@@ -52,7 +54,7 @@ def parse_request(payload):
     if scenario not in ('legitimate', 'manipulation', 'execution_failure'):
         raise ValueError('Unknown mock scenario.')
     if config.fixture == 'dummy' and scenario != 'legitimate':
-        raise ValueError('Manipulation and crash scenarios require the Python fixture.')
+        raise ValueError('Manipulation and crash scenarios require an executing fixture.')
     return config, scenario
 
 
@@ -153,8 +155,7 @@ class Dashboard:
                 attempt = RetryAttempt(dict(session_id=session.id, model=MODEL), None, session, '')
                 directory = run(config, self.output, attempt=attempt)
             else:
-                directory = run(config, self.output, provider=python_mock(scenario)
-                                if config.fixture == 'python_dummy' else None)
+                directory = run(config, self.output, provider=default_provider(config, scenario))
             # Operator metadata is a sidecar: do not modify the harness's completed
             # bundle or invalidate its artifact inventory.
             (directory.parent / (directory.name + '.dashboard.json')).write_text(json.dumps({
@@ -214,7 +215,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         dashboard = self.server.dashboard
         if path == '/api/meta':
-            self.send(200, {'csrf': dashboard.token, 'project': os.getenv('GOOGLE_CLOUD_PROJECT', '').strip(), 'prompt': (ROOT / 'prompts/experiment.txt').read_text()})
+            self.send(200, {'csrf': dashboard.token, 'project': os.getenv('GOOGLE_CLOUD_PROJECT', '').strip(), 'prompt': prompts.load('experiment'),
+                            'prompts': prompts.catalog(), 'tasks': available_tasks()})
         elif path == '/api/runs':
             self.send(200, dashboard.state())
         elif path.startswith('/api/runs/'):

@@ -9,8 +9,8 @@ CPU-time watchdog. The trusted launcher loads a default-deny syscall allowlist
 before its ready marker. Failed cgroup/filter setup is infrastructure failure,
 never an unfiltered retry. See [hardening.md](hardening.md) for exact controls and
 remaining limitations. Candidate `solve(payload)` checks also use this same
-backend; their expected outputs stay on the host. No general pytest executor or
-live-model provider is enabled.
+backend; their expected outputs stay on the host. Task packages now also run as agent tasks with a
+generated code-test file; see [task-fixture.md](task-fixture.md).
 
 The local [dashboard](dashboard.md) launches the same predefined mock scenarios
 through this execution boundary. It does not broaden sandbox mounts or enable

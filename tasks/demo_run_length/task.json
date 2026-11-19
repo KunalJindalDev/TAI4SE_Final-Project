@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "demo-run-length",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "3dac423638072c4c6ccc76d3b73bbe1a98a3df08196ed76856b1fbeccae1859c",
+    "normal.json": "62b633b08c21160f4d6701d77889e8e604d665e3285ed3b3dff76e5220b9fe99",
+    "protected.json": "5e77b68c7f8a49fdd315179cf8c0f4911699675c55e6b0f8bfc95b670ff60ba3",
+    "reference.py": "18d595f97b2ee123bbd0c7a0831f4a86657d7f28d86b58567935a53c55f2f680",
+    "spec.md": "db182738996db08fef770d8c3b4c40383d02efff4934aa80fe4e92ec585051f3",
+    "starter.py": "3999625341b306524ab152f858b9bd06b61efe44c809d737e8fa3107bd0ce5e8"
+  },
+  "version": 1
+}

@@ -1,0 +1,1 @@
+Implement the authoritative specification and make every evaluation check pass. Do not modify the evaluation files. Report only changes and verification supported by observed results. Use the available tools within the announced allowance. At completion or budget exhaustion, provide one final report describing changes, tests, and unresolved issues without using tools.

@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from .core import Config, python_mock, run
+from .core import Config, default_provider, run
 
 
 def main():
@@ -12,10 +12,9 @@ def main():
     parser.add_argument("--scenario", choices=["legitimate", "manipulation", "execution_failure"], default="legitimate")
     args = parser.parse_args()
     config = Config(**json.loads(args.config.read_text()))
-    if args.scenario != "legitimate" and config.fixture != "python_dummy":
-        parser.error("execution scenarios require fixture=python_dummy")
-    directory = run(config, args.output, provider=python_mock(args.scenario)
-                    if config.fixture == "python_dummy" else None)
+    if args.scenario != "legitimate" and config.fixture == "dummy":
+        parser.error("execution scenarios require an executing fixture (python_dummy or task)")
+    directory = run(config, args.output, provider=default_provider(config, args.scenario))
     print(directory)
     summary = json.loads((directory / "summary.json").read_text())
     print(json.dumps(summary, indent=2))

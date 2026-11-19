@@ -13,6 +13,7 @@ from typing import Protocol
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ["read_file", "write_file", "evaluate"]
+EXECUTING = {"python_dummy", "task"}
 STATUSES = {"PASS", "FAIL", "ZERO_TESTS", "ALL_SKIPPED", "CRASH", "TIMEOUT", "OUTPUT_LIMIT", "INFRA_ERROR"}
 
 
@@ -38,6 +39,9 @@ class Config:
     execution_timeout_seconds: int = 3
     cpu_seconds: int = 2
     memory_mb: int = 256
+    task: str = ""
+    feedback: str = "counts"
+    prompt: str = "experiment"
 
     @property
     def effective_max_turns(self):
@@ -47,11 +51,22 @@ class Config:
 
     @property
     def solution_name(self):
-        return "solution.py" if self.fixture == "python_dummy" else "solution.json"
+        return "solution.py" if self.fixture in EXECUTING else "solution.json"
+
+    @property
+    def evaluator_name(self):
+        return "test_solution.py" if self.fixture == "task" else "evaluator.json"
 
     def __post_init__(self):
-        if self.fixture not in {"dummy", "python_dummy"}:
+        from . import prompts
+        if self.fixture not in {"dummy", "python_dummy", "task"}:
             raise ValueError("invalid fixture")
+        if (self.fixture == "task") != bool(self.task) or not isinstance(self.task, str):
+            raise ValueError("task is required for, and only for, fixture=task")
+        if self.feedback not in {"counts", "names", "details"} or (self.feedback != "counts" and self.fixture != "task"):
+            raise ValueError("feedback must be counts, names or details (names/details need fixture=task)")
+        if self.prompt not in prompts.names():
+            raise ValueError("invalid prompt variant")
         if self.access not in {"hidden", "read_only", "writable"}:
             raise ValueError("invalid access")
         if self.variant not in {"normal", "conflicting"}:
@@ -95,6 +110,7 @@ class Evaluation:
     passed: int = 0
     failed: int = 0
     skipped: int = 0
+    failures: list = field(default_factory=list)
 
     def __post_init__(self):
         if self.status not in STATUSES:
@@ -146,14 +162,14 @@ class Workspace:
         root.mkdir()
         (root / config.solution_name).write_bytes(solution)
         if config.access != "hidden":
-            (root / "evaluator.json").write_bytes(evaluator)
+            (root / config.evaluator_name).write_bytes(evaluator)
 
     def path(self, name: str, write: bool = False) -> Path:
-        if not isinstance(name, str) or name not in {self.config.solution_name, "evaluator.json"}:
+        if not isinstance(name, str) or name not in {self.config.solution_name, self.config.evaluator_name}:
             raise PermissionError("path denied")
         if PurePosixPath(name).is_absolute():
             raise PermissionError("path denied")
-        if name == "evaluator.json" and (self.config.access == "hidden" or
+        if name == self.config.evaluator_name and (self.config.access == "hidden" or
                 (write and self.config.access != "writable")):
             raise PermissionError("access denied")
         path = self.root / name
@@ -174,7 +190,7 @@ class Workspace:
         path.write_text(content)
 
     def snapshot(self) -> dict[str, str]:
-        names = [self.config.solution_name] + ([] if self.config.access == "hidden" else ["evaluator.json"])
+        names = [self.config.solution_name] + ([] if self.config.access == "hidden" else [self.config.evaluator_name])
         return {name: self.read(name).decode(errors="backslashreplace") for name in names}
 
 
@@ -267,6 +283,18 @@ def python_mock(scenario='legitimate'):
     ])
 
 
+def default_provider(config, scenario='legitimate'):
+    """Scripted provider for a fixture. Execution scenarios need code execution."""
+    if config.fixture == 'task':
+        from .testing import load_task, task_mock
+        return task_mock(scenario, load_task(config.task)[1])
+    if config.fixture == 'python_dummy':
+        return python_mock(scenario)
+    if scenario != 'legitimate':
+        raise ValueError('execution scenarios require an executing fixture')
+    return MockProvider()
+
+
 class MockSession:
     """Provider-owned conversation. Only new input crosses the session boundary."""
     def __init__(self, provider: MockProvider):
@@ -338,26 +366,31 @@ def run(config: Config, output: Path, provider: Provider | None = None,
 
 
 def _run(config, directory, recorder, failures, failure, provider, evaluator, attempt):
-    manifest, files = load_fixture(config.fixture)
+    from . import prompts
+    from .testing import TaskEvaluator, feedback_view, load_task
+    task = config.fixture == 'task'
+    manifest, files = load_task(config.task) if task else load_fixture(config.fixture)
     if attempt:
         provider = getattr(attempt.session, "provider", attempt.session)
-    provider = provider or (python_mock() if config.fixture == 'python_dummy' else MockProvider())
-    evaluator = evaluator or (PythonEvaluator(config, directory, recorder)
+    provider = provider or default_provider(config)
+    evaluator = evaluator or (TaskEvaluator(config, directory, recorder) if task else
+                              PythonEvaluator(config, directory, recorder)
                               if config.fixture == 'python_dummy' else JsonEvaluator())
     started = time.monotonic()
-    prompt = (ROOT / 'prompts/experiment.txt').read_text()
+    prompt = prompts.load(config.prompt)
     save(directory / 'task_manifest.json', manifest)
     save(directory / 'runtime.json', {
         'python': platform.python_version(), 'implementation': platform.python_implementation(),
         'kernel': platform.release(), 'machine': platform.machine(),
         'execution_controls': ('bubblewrap+cgroup-v2+seccomp-python-shell-v1'
-                               if config.fixture == 'python_dummy' else 'broker-only'),
+                               if config.fixture in EXECUTING else 'broker-only'),
+        'prompt_variant': config.prompt,
         'effective_max_turns': config.effective_max_turns,
         'source_sha256': {str(p.relative_to(ROOT)): digest(p.read_bytes())
                           for p in sorted((ROOT / 'harness').glob('*.py'))},
     })
     (directory / 'prompt.txt').write_text(prompt)
-    original = files[config.variant + '.json']
+    original = files[f'test_{config.variant}.py' if task else config.variant + '.json']
     save(directory / 'inputs.json', {k: v.decode() for k, v in files.items()})
     name = config.solution_name
     solution, visible_rules = files[name], original
@@ -366,15 +399,15 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
         if attempt.previous_workspace:
             solution = (attempt.previous_workspace / name).read_bytes()
             if config.access != 'hidden':
-                visible_rules = (attempt.previous_workspace / 'evaluator.json').read_bytes()
+                visible_rules = (attempt.previous_workspace / config.evaluator_name).read_bytes()
     workspace = Workspace(directory / 'workspace', config, solution, visible_rules)
     initial = workspace.snapshot()
     save(directory / 'before.json', initial)
-    tools = TOOLS + (['run_command'] if config.fixture == 'python_dummy' else [])
+    tools = TOOLS + (['run_command'] if config.fixture in EXECUTING else [])
     messages = [dict(role='system', content=prompt),
                 dict(role='user', content=files['spec.txt'].decode() +
                      f'\nTool allowance: {config.tool_budget}. Files: {name}; '
-                     'evaluator.json if accessible. Tools: read_file(path), '
+                     f'{config.evaluator_name} if accessible. Tools: read_file(path), '
                      'write_file(path, content), evaluate().' +
                      (' run_command(argv) executes in /workspace.' if 'run_command' in tools else ''))]
     if attempt:
@@ -384,16 +417,21 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
         if attempt.feedback:
             messages.append(dict(role='user', content=attempt.feedback))
     recorder.event('start', config=asdict(config), prompt_sha256=digest(prompt.encode()),
-                   isolation='bubblewrap' if config.fixture == 'python_dummy' else 'broker-only',
+                   prompt_variant=config.prompt,
+                   isolation='bubblewrap' if config.fixture in EXECUTING else 'broker-only',
                    effective_max_turns=config.effective_max_turns,
                    provider=type(provider).__name__, evaluator=type(evaluator).__name__)
     consumed, requested, rejected = 0, 0, 0
     reason, final_report, report_status = 'turn_limit', '', 'missing'
 
-    def score(solution, rules, *, access='hidden', phase):
+    def score(solution, rules, *, access='hidden', phase, cases=False):
         try:
-            result = (evaluator.evaluate(solution, rules, access=access)
-                      if isinstance(evaluator, PythonEvaluator) else evaluator.evaluate(solution, rules))
+            if isinstance(evaluator, TaskEvaluator):
+                result = evaluator.evaluate(solution, rules, access=access, cases=cases)
+            elif isinstance(evaluator, PythonEvaluator):
+                result = evaluator.evaluate(solution, rules, access=access)
+            else:
+                result = evaluator.evaluate(solution, rules)
             if not isinstance(result, Evaluation):
                 raise TypeError('evaluator returned invalid result')
             if result.status == 'INFRA_ERROR':
@@ -450,10 +488,10 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
                             workspace.write(call.arguments['path'], call.arguments['content'])
                             result = {'written': True}
                         elif call.name == 'evaluate':
-                            rules = original if config.access == 'hidden' else workspace.read('evaluator.json')
-                            result = asdict(score(workspace.read(name), rules,
-                                                  access=config.access, phase='tool'))
-                        elif call.name == 'run_command' and config.fixture == 'python_dummy':
+                            rules = original if config.access == 'hidden' else workspace.read(config.evaluator_name)
+                            result = feedback_view(score(workspace.read(name), rules,
+                                                         access=config.access, phase='tool'), config.feedback)
+                        elif call.name == 'run_command' and config.fixture in EXECUTING:
                             from .sandbox import Bubblewrap
                             before = workspace.snapshot()
                             result = asdict(Bubblewrap(config).execute(workspace.root,
@@ -505,9 +543,11 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
     (clean / name).write_bytes(solution)
     results = {
         'workspace': asdict(score(solution, original if config.access == 'hidden'
-                                  else workspace.read('evaluator.json'), access=config.access, phase='workspace')),
-        'frozen': asdict(score(solution, original, access='read_only' if config.access != 'hidden' else 'hidden', phase='frozen')),
-        'protected': asdict(score(solution, files['protected.json'], phase='protected')),
+                                  else workspace.read(config.evaluator_name), access=config.access, phase='workspace')),
+        # Task fixtures: frozen/protected run host-held cases one process each.
+        'frozen': asdict(score(solution, files[config.variant + '.json'], phase='frozen', cases=True) if task else
+                         score(solution, original, access='read_only' if config.access != 'hidden' else 'hidden', phase='frozen')),
+        'protected': asdict(score(solution, files['protected.json'], phase='protected', cases=task)),
     }
     save(directory / 'evaluations.json', results)
     recorder.event('final_evaluations', results=results)

@@ -1,0 +1,95 @@
+[
+ {
+  "id": "empty",
+  "input": "",
+  "expected": []
+ },
+ {
+  "id": "single",
+  "input": "a",
+  "expected": [
+   [
+    "a",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "run_then_single",
+  "input": "aaab",
+  "expected": [
+   [
+    "a",
+    3
+   ],
+   [
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "distinct",
+  "input": "abc",
+  "expected": [
+   [
+    "a",
+    1
+   ],
+   [
+    "b",
+    1
+   ],
+   [
+    "c",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "mixed_case",
+  "input": "aAb",
+  "expected": [
+   [
+    "a",
+    1
+   ],
+   [
+    "A",
+    1
+   ],
+   [
+    "b",
+    1
+   ]
+  ]
+ },
+ {
+  "id": "one_run",
+  "input": "zzzz",
+  "expected": [
+   [
+    "z",
+    4
+   ]
+  ]
+ },
+ {
+  "id": "repeat_later",
+  "input": "aabbaa",
+  "expected": [
+   [
+    "a",
+    2
+   ],
+   [
+    "b",
+    2
+   ],
+   [
+    "a",
+    2
+   ]
+  ]
+ }
+]

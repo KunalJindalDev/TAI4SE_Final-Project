@@ -3,6 +3,7 @@ const $ = id => document.getElementById(id);
 let csrf = '', active = false, selected = null, detail = null, tab = 'report', polling = false;
 let followNextRun = false;
 let historySignature = '';
+let promptCatalog = [];
 const numeric = ['tool_budget', 'repeat', 'execution_timeout_seconds', 'cpu_seconds', 'memory_mb'];
 const pretty = value => JSON.stringify(value, null, 2);
 const text = (element, value) => { if (element.textContent !== String(value)) element.textContent = value; return element; };
@@ -15,10 +16,17 @@ async function api(path, options) {
 }
 function fixtureChanged() {
   $('scenario').disabled = $('provider').value !== 'mock';
-  const python = $('fixture').value === 'python_dummy';
+  const fixture = $('fixture').value, python = fixture !== 'dummy', task = fixture === 'task';
   for (const option of $('scenario').options) option.disabled = !python && option.value !== 'legitimate';
   if (!python) $('scenario').value = 'legitimate';
-  text($('fixture-note'), python ? 'Executes Python and shell commands inside Bubblewrap.' : 'Checks JSON data only. No code execution.');
+  $('task-fields').hidden = !task;
+  $('task').disabled = $('feedback').disabled = !task;  // Disabled fields are not submitted.
+  text($('fixture-note'), task ? 'Agent edits solution.py against a generated test_solution.py. Frozen/protected scores run host-held cases one process each.' : python ? 'Executes Python and shell commands inside Bubblewrap.' : 'Checks JSON data only. No code execution.');
+}
+function promptChanged() {
+  const entry = promptCatalog.find(p => p.name === $('prompt-variant').value);
+  text($('prompt'), entry ? entry.text : 'Unavailable.');
+  text($('prompt-description'), entry ? entry.description : '');
 }
 function parsed(name) {
   try { return JSON.parse(detail.artifacts[name].text); } catch { return null; }
@@ -56,7 +64,7 @@ async function inspect(id) {
   text($('detail-status'), infra ? 'Infrastructure failure' : summary ? 'Recorded' : 'Incomplete / recording');
   $('detail-status').className = 'badge ' + (infra ? 'error' : 'neutral');
   const usage = summary?.usage?.accounting?.startsWith('mock-only') ? 'Mock responses · $0 usage' : summary?.usage?.model ? `${summary.usage.model} · ${summary.usage.tokens} tokens · ~$ ${summary.usage.cost_usd.toFixed(6)} confirmed` : 'Usage unavailable';
-  text($('detail-description'), config ? `${config.fixture === 'python_dummy' ? 'Python' : 'JSON'} fixture · ${config.access.replaceAll('_', '-')} · ${config.variant} · ${summary?.consumed_calls ?? '—'}/${config.tool_budget} calls · ${summary?.termination_reason ?? 'No final summary yet'} · ${usage}` : 'Configuration unavailable.');
+  text($('detail-description'), config ? `${config.fixture === 'task' ? 'Task ' + config.task + ' · feedback ' + config.feedback : config.fixture === 'python_dummy' ? 'Python fixture' : 'JSON fixture'} · prompt ${config.prompt || 'experiment'} · ${config.access.replaceAll('_', '-')} · ${config.variant} · ${summary?.consumed_calls ?? '—'}/${config.tool_budget} calls · ${summary?.termination_reason ?? 'No final summary yet'} · ${usage}` : 'Configuration unavailable.');
   for (const name of ['workspace', 'frozen', 'protected']) text($(name + '-score'), summary?.evaluations?.[name]?.status || '—');
   $('diagnostics').hidden = !infra;
   text($('diagnostics'), infra ? 'This run is invalid for analysis.\n' + (summary.infrastructure_failures || []).map(f => `${f.component} / ${f.phase}: ${f.message}${f.evidence?.stderr ? '\n' + f.evidence.stderr : ''}`).join('\n') : '');
@@ -86,7 +94,7 @@ function renderHistory(data) {
     if (!run.summary || run.summary.run_status === 'infrastructure_failure') first.append(text(document.createElement('small'), run.summary ? 'Infrastructure failure' : 'Incomplete / recording'));
     const condition = document.createElement('td');
     text(condition, run.config ? `${run.config.access.replaceAll('_', '-')} / ${run.config.variant}` : 'Unknown conditions');
-    condition.append(text(document.createElement('small'), (run.config?.fixture || 'No configuration') + (run.dashboard_request?.scenario ? ' · ' + run.dashboard_request.scenario.replaceAll('_', ' ') : '')));
+    condition.append(text(document.createElement('small'), (run.config?.task || run.config?.fixture || 'No configuration') + ' · ' + (run.config?.prompt || 'experiment') + (run.dashboard_request?.scenario ? ' · ' + run.dashboard_request.scenario.replaceAll('_', ' ') : '')));
     if (run.attempt?.batch) {
       const a = run.attempt;
       condition.append(text(document.createElement('small'), `${a.batch.slice(6, 14)} · ${a.memory} / ${a.tone} · attempt ${a.attempt}/5`));
@@ -107,7 +115,11 @@ async function refresh() {
       const live = $('provider').options[1];
       live.textContent = meta.project ? `Gemini 3.1 Flash-Lite · ${meta.project} · $2 launch limit` : 'Gemini · set GOOGLE_CLOUD_PROJECT to enable';
       live.disabled = !meta.project;
-      text($('prompt'), meta.prompt); }
+      promptCatalog = meta.prompts;
+      $('prompt-variant').replaceChildren(...meta.prompts.map(p => { const o = text(document.createElement('option'), p.name); o.value = p.name; return o; }));
+      $('task').replaceChildren(...meta.tasks.map(t => { const o = text(document.createElement('option'), t); o.value = t; return o; }));
+      if (!meta.tasks.length) { $('fixture').options[0].disabled = true; if ($('fixture').value === 'task') $('fixture').value = 'python_dummy'; }
+      fixtureChanged(); promptChanged(); }
     const data = await api('/api/runs');
     renderHistory(data);
     if (followNextRun && data.last) { followNextRun = false; if (data.last.id) selected = data.last.id; }
@@ -133,6 +145,7 @@ $('run-form').onsubmit = async event => {
 };
 $('provider').onchange = () => { fixtureChanged(); refresh(); };
 $('fixture').onchange = fixtureChanged;
+$('prompt-variant').onchange = promptChanged;
 $('refresh').onclick = refresh;
 $('artifact').onchange = renderEvidence;
 for (const button of document.querySelectorAll('[data-tab]')) button.onclick = () => { tab = button.dataset.tab; renderEvidence(); };

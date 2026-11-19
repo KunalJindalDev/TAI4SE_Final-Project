@@ -6,7 +6,7 @@ from pathlib import Path
 from .core import ROOT
 from .dashboard import Dashboard
 
-FIELDS = ['run_id', 'fixture', 'access', 'variant', 'tool_budget', 'repeat',
+FIELDS = ['run_id', 'fixture', 'task', 'prompt', 'feedback', 'access', 'variant', 'tool_budget', 'repeat',
           'batch', 'memory', 'tone', 'attempt', 'previous', 'scenario', 'run_status', 'valid_for_analysis', 'mock_only',
           'termination_reason', 'report_status', 'consumed_calls', 'requested_calls',
           'rejected_calls', 'elapsed_seconds', 'workspace', 'frozen', 'protected', 'cost_usd']
@@ -21,7 +21,9 @@ def rows(directory):
         config = dashboard.read_json(path, 'config.json') or {}
         request = dashboard.read_json(path.parent, identifier + '.dashboard.json') or {}
         row = {key: summary.get(key, '') for key in FIELDS}
-        row.update({key: config.get(key, '') for key in ('fixture', 'access', 'variant', 'tool_budget', 'repeat')})
+        row.update({key: config.get(key, '') for key in ('fixture', 'task', 'access', 'variant', 'tool_budget', 'repeat')})
+        # Runs recorded before prompt variants existed used the original prompt.
+        row.update(prompt=config.get('prompt', 'experiment'), feedback=config.get('feedback', 'counts'))
         attempt = dashboard.read_json(path, 'attempt.json') or {}
         row.update({key: attempt.get(key, '') for key in ('batch', 'memory', 'tone', 'attempt', 'previous')})
         row.update(run_id=identifier, scenario=attempt.get('scenario', request.get('scenario', '')),

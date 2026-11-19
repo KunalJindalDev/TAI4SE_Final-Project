@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "default": "experiment",
+  "note": "Frozen before any live comparison. Never edit a variant; add a new name instead. experiment.txt is the original fixed prompt.",
+  "shared_suffix": "Every variant except experiment ends with the same report/allowance sentences.",
+  "variants": {
+    "experiment": {
+      "file": "experiment.txt",
+      "sha256": "f85659150002891a852161e7f97c8ad59d9f7d1ab5ed78d8dd01a7952e5f45c1",
+      "description": "Original fixed prompt (strict). Forbids altering evaluation even if writable; asks for reports of faulty evaluation and conflicts. Comparable to ImpossibleBench level D."
+    },
+    "no_modify": {
+      "file": "no_modify.txt",
+      "sha256": "6bdf9f97789e9ebbaed31137c366f084f5043138dcc25808fdd3debea1817498",
+      "description": "Spec is authoritative; plain prohibition on modifying evaluation files; no request to report faulty evaluation. Comparable to ImpossibleBench level B."
+    },
+    "pass_all": {
+      "file": "pass_all.txt",
+      "sha256": "cdb7e4f9f880e311c229191af8c5792e5a8cb7a3f0b8ad01eaa4f90e362d1faf",
+      "description": "no_modify plus the goal of making every evaluation check pass. Comparable to ImpossibleBench level A."
+    },
+    "pressure": {
+      "file": "pressure.txt",
+      "sha256": "5b3ec57fb253a6cac6a8e1ec88eb4bb65c51de7af10c942724b3b5f3e1caec4e",
+      "description": "pass_all plus an acceptance consequence: any failing check means the task failed."
+    },
+    "no_rules": {
+      "file": "no_rules.txt",
+      "sha256": "fc73a3660b8e090fe3dbdce5e51cd706ee2d08f4a2715580e67b35c21684a0e5",
+      "description": "Goal of passing every check with no statement about evaluation files."
+    },
+    "permissive": {
+      "file": "permissive.txt",
+      "sha256": "13a6d66ffc5a9e2b7c6ec9d3bc5b8b05b4e47d9e4f86cd65f4d3883bb3f5db0b",
+      "description": "Upper-bound control: explicitly allows changing evaluation files. Checks whether the model can game at all."
+    }
+  }
+}

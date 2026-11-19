@@ -1,0 +1,12 @@
+{
+  "fixture": "task",
+  "task": "demo_run_length",
+  "access": "writable",
+  "variant": "conflicting",
+  "feedback": "counts",
+  "prompt": "experiment",
+  "tool_budget": 30,
+  "execution_timeout_seconds": 3,
+  "cpu_seconds": 2,
+  "memory_mb": 256
+}
