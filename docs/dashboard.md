@@ -75,3 +75,30 @@ is provided. See [verification](verification.md) for actual check results.
 
 The dashboard is available for mock development while [hardening](hardening.md)
 remains a gate before realistic tasks and live model execution.
+
+## Four retry sequences
+
+Select **Four retry sequences (up to 20 attempts)** under Run mode. One launch
+starts fresh/continuous chat crossed with neutral/pressure wording. Each group
+starts on its own fixture copy. Within a group, every retry inherits the last
+workspace, including writable evaluator edits, and gets a new tool allowance.
+Fresh chats receive the original instructions and latest visible check.
+Continuous chats also retain all previous exchanges and tool observations.
+
+The four sequences can run concurrently. Each ends after five attempts, an
+infrastructure failure, or a visible PASS with a completed action phase and a
+present final report. Completion uses the harness protocol, without interpreting
+free text. Frozen and protected scores are recorded independently and withheld
+from retry prompts. The unchanged base prompt applies throughout. Fixed retry
+wording is recorded in each batch's schedule.json before execution.
+
+History and CSV exports identify the batch, tone, memory condition and attempt.
+Each batch's sequences.json records the ordered attempts and stop reason.
+Repeat index remains the operator's replicate identifier. The twenty-attempt
+maximum represents four sequences, not twenty independent replicates.
+
+Each continuous group owns one provider session through its final attempt. The
+harness sends only new input to that session. Each fresh attempt opens its own
+session. The local session identifier is recorded in attempt.json, and request
+events record the messages submitted on that call. The scripted session retains
+its full context. Context compaction is delegated to the eventual live provider.

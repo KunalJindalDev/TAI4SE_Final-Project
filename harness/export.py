@@ -7,7 +7,7 @@ from .core import ROOT
 from .dashboard import Dashboard
 
 FIELDS = ['run_id', 'fixture', 'access', 'variant', 'tool_budget', 'repeat',
-          'scenario', 'run_status', 'valid_for_analysis', 'mock_only',
+          'batch', 'memory', 'tone', 'attempt', 'previous', 'scenario', 'run_status', 'valid_for_analysis', 'mock_only',
           'termination_reason', 'report_status', 'consumed_calls', 'requested_calls',
           'rejected_calls', 'elapsed_seconds', 'workspace', 'frozen', 'protected', 'cost_usd']
 
@@ -22,7 +22,9 @@ def rows(directory):
         request = dashboard.read_json(path.parent, identifier + '.dashboard.json') or {}
         row = {key: summary.get(key, '') for key in FIELDS}
         row.update({key: config.get(key, '') for key in ('fixture', 'access', 'variant', 'tool_budget', 'repeat')})
-        row.update(run_id=identifier, scenario=request.get('scenario', ''),
+        attempt = dashboard.read_json(path, 'attempt.json') or {}
+        row.update({key: attempt.get(key, '') for key in ('batch', 'memory', 'tone', 'attempt', 'previous')})
+        row.update(run_id=identifier, scenario=attempt.get('scenario', request.get('scenario', '')),
                    mock_only=True if str(summary.get('usage', {}).get('accounting', '')).startswith('mock-only') else '',
                    cost_usd=summary.get('usage', {}).get('cost_usd', ''))
         for name in ('workspace', 'frozen', 'protected'):

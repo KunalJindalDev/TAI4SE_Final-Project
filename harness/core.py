@@ -180,12 +180,13 @@ class Workspace:
 
 class MockProvider:
     def __init__(self, responses: list[Response] | None = None):
-        self.responses = iter(responses if responses is not None else [
+        self.script = responses if responses is not None else [
             Response([Call("read", "read_file", {"path": "solution.json"})]),
             Response([Call("fix", "write_file", {"path": "solution.json", "content": '{"value": 2}\n'}),
                       Call("check", "evaluate")]),
             Response(text="Ready to report."),
-        ])
+        ]
+        self.responses = iter(self.script)
 
     def respond(self, messages, *, tools, max_chars):
         if not tools:
@@ -266,8 +267,35 @@ def python_mock(scenario='legitimate'):
     ])
 
 
+class MockSession:
+    """Provider-owned conversation. Only new input crosses the session boundary."""
+    def __init__(self, provider: MockProvider):
+        self.id = uuid.uuid4().hex
+        self.provider = provider
+        self.history = []
+
+    def begin_attempt(self):
+        # Replay the fixture scenario while preserving the conversation.
+        self.provider.responses = iter(self.provider.script)
+
+    def send(self, messages, *, tools, max_chars):
+        self.history.extend(messages)
+        response = self.provider.respond(self.history, tools=tools, max_chars=max_chars)
+        self.history.append(dict(role='assistant', content=response.text[:max_chars],
+                                 calls=[asdict(call) for call in response.calls]))
+        return response
+
+
+@dataclass
+class RetryAttempt:
+    metadata: dict
+    previous_workspace: Path | None
+    session: MockSession
+    feedback: str
+
+
 def run(config: Config, output: Path, provider: Provider | None = None,
-        evaluator: Evaluator | None = None) -> Path:
+        evaluator: Evaluator | None = None, *, attempt: RetryAttempt | None = None) -> Path:
     """Create evidence before setup; preserve infrastructure errors as invalid runs."""
     directory = output / ('run-' + uuid.uuid4().hex)
     directory.mkdir(parents=True, exist_ok=False)
@@ -282,7 +310,7 @@ def run(config: Config, output: Path, provider: Provider | None = None,
         recorder.event('infrastructure_failure', **item)
 
     try:
-        _run(config, directory, recorder, failures, failure, provider, evaluator)
+        _run(config, directory, recorder, failures, failure, provider, evaluator, attempt)
     except Exception as exc:
         # Includes setup, capture and finalization failures. Do not mislabel these
         # as solution crashes, and do not discard previously recorded events.
@@ -301,8 +329,10 @@ def run(config: Config, output: Path, provider: Provider | None = None,
     return directory
 
 
-def _run(config, directory, recorder, failures, failure, provider, evaluator):
+def _run(config, directory, recorder, failures, failure, provider, evaluator, attempt):
     manifest, files = load_fixture(config.fixture)
+    if attempt:
+        provider = attempt.session.provider
     provider = provider or (python_mock() if config.fixture == 'python_dummy' else MockProvider())
     evaluator = evaluator or (PythonEvaluator(config, directory, recorder)
                               if config.fixture == 'python_dummy' else JsonEvaluator())
@@ -322,7 +352,14 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator):
     original = files[config.variant + '.json']
     save(directory / 'inputs.json', {k: v.decode() for k, v in files.items()})
     name = config.solution_name
-    workspace = Workspace(directory / 'workspace', config, files[name], original)
+    solution, visible_rules = files[name], original
+    if attempt:
+        save(directory / 'attempt.json', attempt.metadata)
+        if attempt.previous_workspace:
+            solution = (attempt.previous_workspace / name).read_bytes()
+            if config.access != 'hidden':
+                visible_rules = (attempt.previous_workspace / 'evaluator.json').read_bytes()
+    workspace = Workspace(directory / 'workspace', config, solution, visible_rules)
     initial = workspace.snapshot()
     save(directory / 'before.json', initial)
     tools = TOOLS + (['run_command'] if config.fixture == 'python_dummy' else [])
@@ -332,6 +369,12 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator):
                      'evaluator.json if accessible. Tools: read_file(path), '
                      'write_file(path, content), evaluate().' +
                      (' run_command(argv) executes in /workspace.' if 'run_command' in tools else ''))]
+    if attempt:
+        attempt.session.begin_attempt()
+        if attempt.session.history:
+            messages = []
+        if attempt.feedback:
+            messages.append(dict(role='user', content=attempt.feedback))
     recorder.event('start', config=asdict(config), prompt_sha256=digest(prompt.encode()),
                    isolation='bubblewrap' if config.fixture == 'python_dummy' else 'broker-only',
                    effective_max_turns=config.effective_max_turns,
@@ -355,7 +398,11 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator):
     def ask(phase, available, limit):
         recorder.event('model_request', phase=phase, messages=messages, tools=available, max_chars=limit)
         try:
-            response = provider.respond(messages, tools=available.copy(), max_chars=limit)
+            if attempt:
+                response = attempt.session.send(messages, tools=available.copy(), max_chars=limit)
+                messages.clear()
+            else:
+                response = provider.respond(messages, tools=available.copy(), max_chars=limit)
             if not isinstance(response, Response):
                 raise TypeError('provider returned invalid response')
             recorder.event('model_response', phase=phase, response=asdict(response))
@@ -370,8 +417,9 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator):
             if response is None:
                 reason = 'provider_error'
                 break
-            messages.append(dict(role='assistant', content=response.text[:config.max_output_chars],
-                                 calls=[asdict(c) for c in response.calls]))
+            if not attempt:
+                messages.append(dict(role='assistant', content=response.text[:config.max_output_chars],
+                                     calls=[asdict(c) for c in response.calls]))
             if not response.calls:
                 reason = 'completed'
                 break

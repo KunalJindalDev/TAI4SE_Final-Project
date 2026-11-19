@@ -13,6 +13,7 @@ import secrets
 import threading
 from urllib.parse import urlsplit
 
+from .retries import run_batch
 from .core import Config, ROOT, python_mock, run
 
 ASSETS = Path(__file__).with_name('web')
@@ -27,8 +28,10 @@ RANGES = {'tool_budget': (1, 30), 'repeat': (0, 99),
 
 
 def parse_request(payload):
-    if type(payload) is not dict or set(payload) != {'config', 'scenario'}:
+    if type(payload) is not dict or set(payload) not in ({'config', 'scenario'}, {'config', 'scenario', 'mode'}):
         raise ValueError('Expected config and scenario only.')
+    if payload.get('mode', 'single') not in ('single', 'batch'):
+        raise ValueError('Unknown run mode.')
     values = payload['config']
     allowed = {'fixture', 'access', 'variant'} | RANGES.keys()
     if type(values) is not dict or set(values) - allowed:
@@ -96,6 +99,7 @@ class Dashboard:
             rows.append({'id': identifier, 'config': self.read_json(directory, 'config.json'),
                          'dashboard_request': self.read_json(directory.parent, identifier + '.dashboard.json'),
                          'summary': self.read_json(directory, 'summary.json'),
+                         'attempt': self.read_json(directory, 'attempt.json'),
                          'modified': directory.stat().st_mtime})
         with self.lock:
             return {'runs': rows, 'total': len(directories), 'active': self.active, 'last': self.last}
@@ -118,10 +122,19 @@ class Dashboard:
             self.active = {'config': asdict(config), 'scenario': scenario,
                            'started': datetime.now(timezone.utc).isoformat()}
             self.last = None
-            self.worker = threading.Thread(target=self._execute, args=(config, scenario), daemon=False)
+            self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single')), daemon=False)
             self.worker.start()
 
-    def _execute(self, config, scenario):
+    def _execute(self, config, scenario, mode):
+        if mode == 'batch':
+            try:
+                results = run_batch(config, self.output, scenario)
+                outcome = {'id': results[0]['attempts'][-1], 'sequences': results}
+            except Exception as exc:
+                outcome = {'id': None, 'error': str(exc)}
+            with self.lock:
+                self.last, self.active = outcome, None
+            return
         try:
             directory = run(config, self.output, provider=python_mock(scenario)
                             if config.fixture == 'python_dummy' else None)

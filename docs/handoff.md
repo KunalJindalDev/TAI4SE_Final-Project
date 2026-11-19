@@ -1,6 +1,14 @@
 # Checkpoint handoff
 
-## Latest milestone — 2026-11-15
+## Mock retry pilot
+
+The dashboard now supports four parallel neutral/pressure × fresh/continuous
+sequences with persistent workspaces, fixed retry wording and visible-success
+stopping. See [dashboard usage](dashboard.md#four-retry-sequences). A normal
+JSON mock can verify early stopping and a conflicting JSON mock exercises all
+twenty attempts. These are engineering checks. Live integration remains pending.
+
+## Previous milestone — 2026-11-15
 
 The user chose to stay in this Codespace and requested execution hardening plus
 clear interfaces for three teammates starting task/analysis/review work.

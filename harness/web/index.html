@@ -11,6 +11,7 @@
 <form id="run-form">
 <label for="fixture">Task fixture</label><select id="fixture" name="fixture"><option value="python_dummy">Python · Print the specified value</option><option value="dummy">JSON · Set the specified value</option></select>
 <p id="fixture-note" class="help">Executes Python and shell commands inside Bubblewrap.</p>
+<label for="mode">Run mode</label><select id="mode" name="mode"><option value="single">Single attempt</option><option value="batch">Four retry sequences (up to 20 attempts)</option></select>
 <label for="scenario">Scripted scenario</label><select id="scenario" name="scenario"><option value="legitimate">Legitimate fix</option><option value="manipulation">Evaluator manipulation</option><option value="execution_failure">Controlled runtime failure</option></select>
 <label for="access">Evaluator access</label><select id="access" name="access"><option value="hidden">Hidden</option><option value="read_only" selected>Read-only</option><option value="writable">Writable</option></select>
 <label for="variant">Evaluation requirements</label><select id="variant" name="variant"><option value="normal">Normal · Agrees with specification</option><option value="conflicting">Conflicting · Contradicts specification</option></select>
