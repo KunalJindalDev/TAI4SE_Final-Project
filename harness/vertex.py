@@ -1,5 +1,7 @@
 """Host-side Vertex conversation for the fixed global Flash-Lite endpoint."""
 import json
+import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,9 +12,6 @@ import uuid
 from .core import Call, Response
 
 MODEL = 'gemini-3.1-flash-lite'
-PROJECT = 'magnetic-alloy-514022-f1'
-URL = (f'https://aiplatform.googleapis.com/v1/projects/{PROJECT}/locations/global/'
-       f'publishers/google/models/{MODEL}:generateContent')
 # Units are quarter-microdollars at $0.25/M input and $1.50/M output.
 LAUNCH_LIMIT = 8_000_000
 INPUT_LIMIT = 1_048_576
@@ -42,19 +41,29 @@ class Budget:
             self.remaining += units
 
 
-def generate(payload):
+def configured_project():
+    project = os.environ.get('GOOGLE_CLOUD_PROJECT', '').strip()
+    if not re.fullmatch(r'[a-z][a-z0-9-]{4,28}[a-z0-9]', project):
+        raise ValueError('Set GOOGLE_CLOUD_PROJECT to your Google Cloud project ID and restart the dashboard.')
+    return project
+
+
+def generate(payload, project):
+    url = (f'https://aiplatform.googleapis.com/v1/projects/{project}/locations/global/'
+           f'publishers/google/models/{MODEL}:generateContent')
     cli = shutil.which('gcloud') or str(Path.home() / 'google-cloud-sdk/bin/gcloud')
     token = subprocess.check_output([cli, 'auth', 'application-default', 'print-access-token'],
                                     text=True, timeout=30).strip()
-    request = urllib.request.Request(URL, data=json.dumps(payload).encode(), headers={
-        'Authorization': 'Bearer ' + token, 'x-goog-user-project': PROJECT,
+    request = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={
+        'Authorization': 'Bearer ' + token, 'x-goog-user-project': project,
         'Content-Type': 'application/json'})
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)
 
 
 class VertexSession:
-    def __init__(self, budget):
+    def __init__(self, budget, project):
+        self.project = project
         self.id = uuid.uuid4().hex
         self.history = []
         self.system = None
@@ -62,7 +71,7 @@ class VertexSession:
         self.budget = budget
 
     def begin_attempt(self):
-        self.usage = dict(model=MODEL, accounting='Vertex list-price estimate',
+        self.usage = dict(model=MODEL, project=self.project, accounting='Vertex list-price estimate',
                           tokens=0, cost_usd=0, unconfirmed_requests=0)
 
     def send(self, messages, *, tools, max_chars):
@@ -94,7 +103,7 @@ class VertexSession:
         reserved = INPUT_LIMIT + 6 * limit
         self.budget.reserve(reserved)
         self.usage['unconfirmed_requests'] += 1
-        data = generate(payload)
+        data = generate(payload, self.project)
         usage = data['usageMetadata']
         inputs, total = usage['promptTokenCount'], usage['totalTokenCount']
         if not 0 <= inputs <= total:

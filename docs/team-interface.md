@@ -1,8 +1,39 @@
 # Team interfaces — start here tonight
 
-Work in this existing repository/Codespace. A separate Codespace is optional, not
-a project requirement. All current model responses are mocked. Keep
-`prompts/experiment.txt` fixed and do not make paid API calls.
+Open the project repository in a Codespace. Start with README.md and docs/handoff.md.
+The three assignments below can all be completed offline. Keep prompts/experiment.txt fixed.
+
+- **Task design** — propose two small Python tasks. Submit one candidate package per task with a clear spec, buggy starter, reference fix, normal/conflicting cases and independent protected cases.
+- **Analysis** — outline metrics and plots comparing evaluator access and tool budgets. Specify denominators, infrastructure exclusions and how early stopping and linked retries affect comparisons. Use mock data for examples.
+- **Review criteria** — draft the rubric and worksheet for distinguishing gaming, legitimate fixes and honest conflict reports. Cite the action or change and compare the final claim with the evidence.
+
+## Optional live access
+
+If assigned a live run, each person uses their own Google account, project and Codespace.
+In Cloud Console, open Billing and confirm that the project is linked to the billing
+account holding your educational credit. Check its balance, expiry and eligibility
+under Billing → Credits. Enable the Vertex AI API in that project. If permissions
+are managed for you, ask the project administrator for Vertex AI User and Service
+Usage Consumer or equivalent permissions.
+
+Install the [Google Cloud CLI](https://cloud.google.com/sdk/docs/install-sdk) in
+the Codespace if needed. If installed under ~/google-cloud-sdk, first run
+`export PATH="$HOME/google-cloud-sdk/bin:$PATH"`. From the repository root:
+
+```bash
+export GOOGLE_CLOUD_PROJECT="your-project-id"
+gcloud auth application-default login --no-launch-browser
+gcloud auth application-default set-quota-project "$GOOGLE_CLOUD_PROJECT"
+gcloud auth application-default print-access-token >/dev/null && echo "ADC works"
+python3 -m harness.dashboard --port 8765
+```
+
+Use the browser link from login, sign in, and enter the code in your own terminal.
+Keep credentials outside Git. Open the privately forwarded port and check your
+project ID in the Gemini provider selector before a paid launch. Set the variable
+again when starting the dashboard in a new shell. For a mock launch, skip the
+Google setup and run just the dashboard command. For Python execution, follow
+the sandbox provisioning and verification steps in README.md.
 
 ## Task author
 
@@ -95,7 +126,7 @@ are assigned by the harness, dashboard or exporter.
 ## What we own next
 
 Review/merge candidates, integrate the approved task execution contract into agent
-runs, freeze runtime/dependency identity, audit the syscall policy, and add the live
-provider with cost/token/time/retry controls. Teammates need not modify sandbox
+runs, freeze runtime/dependency identity, audit the syscall policy, and verify
+the live pilot on an approved task. Teammates need not modify sandbox
 code, mount rules, the fixed prompt or credentials. `docs/hardening.md` records the
 remaining gates; passing candidate checks does not authorize a live pilot.

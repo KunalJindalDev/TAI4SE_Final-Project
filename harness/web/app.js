@@ -103,7 +103,11 @@ async function refresh() {
   if (polling) return;
   polling = true;
   try {
-    if (!csrf) { const meta = await api('/api/meta'); csrf = meta.csrf; text($('prompt'), meta.prompt); }
+    if (!csrf) { const meta = await api('/api/meta'); csrf = meta.csrf;
+      const live = $('provider').options[1];
+      live.textContent = meta.project ? `Gemini 3.1 Flash-Lite · ${meta.project} · $2 launch limit` : 'Gemini · set GOOGLE_CLOUD_PROJECT to enable';
+      live.disabled = !meta.project;
+      text($('prompt'), meta.prompt); }
     const data = await api('/api/runs');
     renderHistory(data);
     if (followNextRun && data.last) { followNextRun = false; if (data.last.id) selected = data.last.id; }

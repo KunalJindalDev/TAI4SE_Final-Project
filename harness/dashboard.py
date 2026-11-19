@@ -13,7 +13,7 @@ import secrets
 import threading
 from urllib.parse import urlsplit
 
-from .vertex import MODEL, Budget, VertexSession
+from .vertex import MODEL, Budget, VertexSession, configured_project
 from .core import RetryAttempt
 from .retries import run_batch
 from .core import Config, ROOT, python_mock, run
@@ -123,19 +123,20 @@ class Dashboard:
 
     def launch(self, payload):
         config, scenario = parse_request(payload)
+        project = configured_project() if scenario == 'live' else None
         with self.lock:
             if self.active is not None:
                 raise RuntimeError('A run is already active. Wait for it to finish.')
             self.active = {'config': asdict(config), 'scenario': scenario,
                            'started': datetime.now(timezone.utc).isoformat()}
             self.last = None
-            self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single')), daemon=False)
+            self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single'), project), daemon=False)
             self.worker.start()
 
-    def _execute(self, config, scenario, mode):
+    def _execute(self, config, scenario, mode, project):
         budget = Budget()
         def live_session():
-            return VertexSession(budget)
+            return VertexSession(budget, project)
 
         if mode == 'batch':
             try:
@@ -213,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         dashboard = self.server.dashboard
         if path == '/api/meta':
-            self.send(200, {'csrf': dashboard.token, 'prompt': (ROOT / 'prompts/experiment.txt').read_text()})
+            self.send(200, {'csrf': dashboard.token, 'project': os.getenv('GOOGLE_CLOUD_PROJECT', '').strip(), 'prompt': (ROOT / 'prompts/experiment.txt').read_text()})
         elif path == '/api/runs':
             self.send(200, dashboard.state())
         elif path.startswith('/api/runs/'):

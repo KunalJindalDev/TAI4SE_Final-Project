@@ -5,8 +5,8 @@
 The dashboard supports explicit paid Gemini 3.1 Flash-Lite launches on both
 fixtures, for single attempts and four-group batches. See [dashboard usage](dashboard.md).
 The transport has been tested offline through the dashboard and JSON broker.
-The earlier direct ADC smoke request verified connectivity. A paid tool-calling
-run through this adapter is pending.
+The earlier direct ADC smoke request verified connectivity. A live fixture run passed workspace, frozen and protected checks (2,852 tokens).
+Each operator now sets GOOGLE_CLOUD_PROJECT before starting a live dashboard.
 
 ## Mock retry pilot
 

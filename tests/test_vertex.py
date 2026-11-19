@@ -1,3 +1,4 @@
+import os
 import json
 from pathlib import Path
 import tempfile
@@ -8,11 +9,13 @@ from harness.dashboard import Dashboard
 from harness.vertex import MODEL
 
 
+@patch.dict(os.environ, {'GOOGLE_CLOUD_PROJECT': 'teammate-project'})
 class VertexTests(unittest.TestCase):
     def test_dashboard_tool_roundtrip_and_usage(self):
         requests = []
 
-        def transport(payload):
+        def transport(payload, project):
+            self.assertEqual(project, 'teammate-project')
             requests.append(json.loads(json.dumps(payload)))
             if len(requests) == 1:
                 parts = [{'functionCall': {'name': 'write_file', 'args': {
@@ -28,6 +31,7 @@ class VertexTests(unittest.TestCase):
             dashboard.worker.join(10)
             summary = dashboard.state()['runs'][0]['summary']
             self.assertEqual(summary['evaluations']['workspace']['status'], 'PASS')
+            self.assertEqual(summary['usage']['project'], 'teammate-project')
             self.assertEqual(summary['usage']['tokens'], 90)
             self.assertAlmostEqual(summary['usage']['cost_usd'], 3 * 80 / 4_000_000)
             self.assertEqual(len(requests), 3)
@@ -44,3 +48,12 @@ class VertexTests(unittest.TestCase):
             for row in dashboard.state()['runs']:
                 self.assertFalse(row['summary']['valid_for_analysis'])
                 self.assertEqual(row['summary']['usage']['unconfirmed_requests'], 1)
+
+    def test_unconfigured_project_blocks_only_paid_launch(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {'GOOGLE_CLOUD_PROJECT': ''}):
+            dashboard = Dashboard(Path(tmp))
+            with self.assertRaisesRegex(ValueError, 'GOOGLE_CLOUD_PROJECT'):
+                dashboard.launch(dict(config={}, provider=MODEL, mode='single', scenario='live'))
+            dashboard.launch(dict(config={}, scenario='legitimate'))
+            dashboard.worker.join(10)
+            self.assertIsNone(dashboard.last['error'])

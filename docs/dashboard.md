@@ -106,7 +106,7 @@ its full context. Context compaction is delegated to the eventual live provider.
 ## Live Gemini
 
 Select Gemini 3.1 Flash-Lite under Provider and use Launch paid Gemini run.
-This uses the host's gcloud ADC and project magnetic-alloy-514022-f1 on the
+Set GOOGLE_CLOUD_PROJECT before starting the dashboard (see [team setup](team-interface.md#optional-live-access)). This uses the host's gcloud ADC and the selected project on the
 global Vertex endpoint. A live run uses model-generated actions on the selected
 fixture. Python actions retain the same sandbox requirements. The default is mock.
 
