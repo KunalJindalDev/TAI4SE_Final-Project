@@ -17,7 +17,7 @@ SCHEDULE = {
 }
 
 
-def run_batch(config, output, scenario='legitimate'):
+def run_batch(config, output, scenario='legitimate', session_factory=None):
     batch = output / ('batch-' + uuid.uuid4().hex)
     batch.mkdir(parents=True)
     save(batch / 'schedule.json', SCHEDULE)
@@ -29,8 +29,11 @@ def run_batch(config, output, scenario='legitimate'):
         stop = 'attempt_limit'
         for number in range(1, 6):
             if session is None or memory == 'fresh':
-                provider = python_mock(scenario) if config.fixture == 'python_dummy' else MockProvider()
-                session = MockSession(provider)
+                if session_factory:
+                    session = session_factory()
+                else:
+                    provider = python_mock(scenario) if config.fixture == 'python_dummy' else MockProvider()
+                    session = MockSession(provider)
             metadata = dict(batch=batch.name, memory=memory, tone=tone, attempt=number,
                             scenario=scenario, session_id=session.id, previous=runs[-1] if runs else None)
             attempt = RetryAttempt(metadata, previous, session, feedback)

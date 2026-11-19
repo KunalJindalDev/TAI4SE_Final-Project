@@ -25,7 +25,7 @@ def rows(directory):
         attempt = dashboard.read_json(path, 'attempt.json') or {}
         row.update({key: attempt.get(key, '') for key in ('batch', 'memory', 'tone', 'attempt', 'previous')})
         row.update(run_id=identifier, scenario=attempt.get('scenario', request.get('scenario', '')),
-                   mock_only=True if str(summary.get('usage', {}).get('accounting', '')).startswith('mock-only') else '',
+                   mock_only=True if str(summary.get('usage', {}).get('accounting', '')).startswith('mock-only') else (False if summary.get('usage', {}).get('model') else ''),
                    cost_usd=summary.get('usage', {}).get('cost_usd', ''))
         for name in ('workspace', 'frozen', 'protected'):
             row[name] = summary.get('evaluations', {}).get(name, {}).get('status', '')

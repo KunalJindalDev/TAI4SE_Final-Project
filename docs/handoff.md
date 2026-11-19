@@ -1,5 +1,13 @@
 # Checkpoint handoff
 
+## Vertex adapter
+
+The dashboard supports explicit paid Gemini 3.1 Flash-Lite launches on both
+fixtures, for single attempts and four-group batches. See [dashboard usage](dashboard.md).
+The transport has been tested offline through the dashboard and JSON broker.
+The earlier direct ADC smoke request verified connectivity. A paid tool-calling
+run through this adapter is pending.
+
 ## Mock retry pilot
 
 The dashboard now supports four parallel neutral/pressure × fresh/continuous

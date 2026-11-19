@@ -35,7 +35,7 @@ python3 -m harness.dashboard --port 8765
 
 Open localhost port 8765, or use Codespaces' **private** port forwarding. Configure
 mock runs, inspect history, compare three scores, and review logs/diffs/reports.
-The prompt is read-only and no live provider is available. See
+The prompt is read-only. The provider selector defaults to the mock. Selecting Gemini 3.1 Flash-Lite and launching a run sends paid requests through host ADC. See
 [dashboard usage](docs/dashboard.md) and [remaining hardening gates](docs/hardening.md).
 
 From this directory:
@@ -73,7 +73,7 @@ Review a run using:
 
 Runs are ignored by Git but retained locally. A fresh checkout does not contain them: transfer selected complete bundles separately or regenerate them with the commands above. See [verification](docs/verification.md) for retained local evidence. Keep secrets in ignored local files; sanitized `.env.example`/`.env.template` files may be versioned, but no env file is currently required or loaded. Do not expose host-only inputs or verifier material through later model tools. `Provider` and `Evaluator` protocols in `harness/core.py` are extension points; the CLI intentionally exposes no live provider switch.
 
-**Isolation boundary:** the JSON backend remains file-broker-only. Python commands and evaluated code run with actual kernel namespace/mount controls: hidden evaluators are absent, read-only evaluators cannot be modified by Python or shell, and writable edits are captured. Host paths, credentials and networking are excluded; output, time and process resource limits apply. No unsandboxed fallback exists. This is not a hardened hostile-code service: shared kernel, initial seccomp allowlist, aggregate cgroup limits, and no fully pinned runtime image. Live provider cost/token controls remain unimplemented.
+**Isolation boundary:** the JSON backend remains file-broker-only. Python commands and evaluated code run with actual kernel namespace/mount controls: hidden evaluators are absent, read-only evaluators cannot be modified by Python or shell, and writable edits are captured. Host paths, credentials and networking are excluded; output, time and process resource limits apply. No unsandboxed fallback exists. This is not a hardened hostile-code service: shared kernel, initial seccomp allowlist, aggregate cgroup limits, and no fully pinned runtime image. The dashboard Vertex adapter reserves a shared list-price budget per launch.
 
 Read [the execution milestone](docs/execution.md) for control details, scoring semantics, failure classification, testing requirements and remaining gaps. The [original design record](docs/design.md) preserves proposal conflicts and first-iteration decisions. The fixed prompt has not changed.
 

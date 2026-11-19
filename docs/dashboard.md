@@ -102,3 +102,20 @@ harness sends only new input to that session. Each fresh attempt opens its own
 session. The local session identifier is recorded in attempt.json, and request
 events record the messages submitted on that call. The scripted session retains
 its full context. Context compaction is delegated to the eventual live provider.
+
+## Live Gemini
+
+Select Gemini 3.1 Flash-Lite under Provider and use Launch paid Gemini run.
+This uses the host's gcloud ADC and project magnetic-alloy-514022-f1 on the
+global Vertex endpoint. A live run uses model-generated actions on the selected
+fixture. Python actions retain the same sandbox requirements. The default is mock.
+
+The adapter retains native Gemini turns and thought signatures in one local
+conversation per continuous sequence. Vertex generateContent receives the
+conversation on each HTTP request. Automatic context compaction is unverified.
+Each launch has a shared $2 list-price allowance, reserving a maximum context
+and up to 2048 output tokens before every request. Confirmed usage releases
+unused reservations. Unconfirmed calls retain their reservation for that
+launch. Summaries estimate confirmed costs at $0.25/M input and $1.50/M output.
+This per-launch estimate is independent of billing credits and invoice totals.
+Provider errors terminate the attempt without automated transport retries.

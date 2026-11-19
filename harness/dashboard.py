@@ -1,4 +1,4 @@
-"""Local, trusted-operator UI. Only predefined mock scenarios can be launched."""
+"""Local, trusted-operator UI. Supports scripted fixtures and the fixed Vertex endpoint."""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +13,8 @@ import secrets
 import threading
 from urllib.parse import urlsplit
 
+from .vertex import MODEL, Budget, VertexSession
+from .core import RetryAttempt
 from .retries import run_batch
 from .core import Config, ROOT, python_mock, run
 
@@ -28,10 +30,13 @@ RANGES = {'tool_budget': (1, 30), 'repeat': (0, 99),
 
 
 def parse_request(payload):
-    if type(payload) is not dict or set(payload) not in ({'config', 'scenario'}, {'config', 'scenario', 'mode'}):
+    if type(payload) is not dict or set(payload) not in ({'config', 'scenario'}, {'config', 'scenario', 'mode'}, {'config', 'scenario', 'mode', 'provider'}):
         raise ValueError('Expected config and scenario only.')
     if payload.get('mode', 'single') not in ('single', 'batch'):
         raise ValueError('Unknown run mode.')
+    provider = payload.get('provider', 'mock')
+    if provider not in ('mock', MODEL) or (provider == MODEL and payload['scenario'] != 'live'):
+        raise ValueError('Invalid provider or scenario.')
     values = payload['config']
     allowed = {'fixture', 'access', 'variant'} | RANGES.keys()
     if type(values) is not dict or set(values) - allowed:
@@ -42,6 +47,8 @@ def parse_request(payload):
             raise ValueError(f'{name} must be an integer between {low} and {high}.')
     config = Config(**values)
     scenario = payload['scenario']
+    if provider == MODEL:
+        return config, scenario
     if scenario not in ('legitimate', 'manipulation', 'execution_failure'):
         raise ValueError('Unknown mock scenario.')
     if config.fixture == 'dummy' and scenario != 'legitimate':
@@ -126,9 +133,13 @@ class Dashboard:
             self.worker.start()
 
     def _execute(self, config, scenario, mode):
+        budget = Budget()
+        def live_session():
+            return VertexSession(budget)
+
         if mode == 'batch':
             try:
-                results = run_batch(config, self.output, scenario)
+                results = run_batch(config, self.output, scenario, live_session if scenario == 'live' else None)
                 outcome = {'id': results[0]['attempts'][-1], 'sequences': results}
             except Exception as exc:
                 outcome = {'id': None, 'error': str(exc)}
@@ -136,13 +147,18 @@ class Dashboard:
                 self.last, self.active = outcome, None
             return
         try:
-            directory = run(config, self.output, provider=python_mock(scenario)
-                            if config.fixture == 'python_dummy' else None)
+            if scenario == 'live':
+                session = live_session()
+                attempt = RetryAttempt(dict(session_id=session.id, model=MODEL), None, session, '')
+                directory = run(config, self.output, attempt=attempt)
+            else:
+                directory = run(config, self.output, provider=python_mock(scenario)
+                                if config.fixture == 'python_dummy' else None)
             # Operator metadata is a sidecar: do not modify the harness's completed
             # bundle or invalidate its artifact inventory.
             (directory.parent / (directory.name + '.dashboard.json')).write_text(json.dumps({
                 'scenario': scenario, 'config': asdict(config),
-                'provider': 'scripted-mock-v1', 'started': self.active['started'],
+                'provider': MODEL if scenario == 'live' else 'scripted-mock-v1', 'started': self.active['started'],
             }, indent=2) + '\n')
             outcome = {'id': directory.name, 'error': None}
         except Exception as exc:
@@ -243,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='Local mock experiment dashboard')
+    parser = argparse.ArgumentParser(description='Local experiment dashboard')
     parser.add_argument('--port', type=int, default=8765)
     parser.add_argument('--output', type=Path, default=ROOT / 'runs')
     args = parser.parse_args()
@@ -251,7 +267,7 @@ def main():
         parser.error('port must be between 1 and 65535')
     dashboard = Dashboard(args.output)
     server = Server(('127.0.0.1', args.port), dashboard)
-    print(f'Dashboard: http://127.0.0.1:{args.port} (mock-only; keep forwarded port private)', flush=True)
+    print(f'Dashboard: http://127.0.0.1:{args.port} (keep forwarded port private)', flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

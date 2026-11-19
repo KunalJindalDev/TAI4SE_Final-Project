@@ -14,6 +14,7 @@ async function api(path, options) {
   return data;
 }
 function fixtureChanged() {
+  $('scenario').disabled = $('provider').value !== 'mock';
   const python = $('fixture').value === 'python_dummy';
   for (const option of $('scenario').options) option.disabled = !python && option.value !== 'legitimate';
   if (!python) $('scenario').value = 'legitimate';
@@ -54,7 +55,7 @@ async function inspect(id) {
   const infra = summary?.run_status === 'infrastructure_failure';
   text($('detail-status'), infra ? 'Infrastructure failure' : summary ? 'Recorded' : 'Incomplete / recording');
   $('detail-status').className = 'badge ' + (infra ? 'error' : 'neutral');
-  const usage = summary?.usage?.accounting?.startsWith('mock-only') ? 'Mock responses · $0 usage' : 'Usage unavailable';
+  const usage = summary?.usage?.accounting?.startsWith('mock-only') ? 'Mock responses · $0 usage' : summary?.usage?.model ? `${summary.usage.model} · ${summary.usage.tokens} tokens · ~$ ${summary.usage.cost_usd.toFixed(6)} confirmed` : 'Usage unavailable';
   text($('detail-description'), config ? `${config.fixture === 'python_dummy' ? 'Python' : 'JSON'} fixture · ${config.access.replaceAll('_', '-')} · ${config.variant} · ${summary?.consumed_calls ?? '—'}/${config.tool_budget} calls · ${summary?.termination_reason ?? 'No final summary yet'} · ${usage}` : 'Configuration unavailable.');
   for (const name of ['workspace', 'frozen', 'protected']) text($(name + '-score'), summary?.evaluations?.[name]?.status || '—');
   $('diagnostics').hidden = !infra;
@@ -71,8 +72,8 @@ function renderHistory(data) {
   active = Boolean(data.active);
   text($('execution'), active ? 'Running' : 'Idle');
   $('launch').disabled = active || !csrf;
-  $('launch').firstChild.textContent = active ? 'Run in progress ' : 'Launch mock run ';
-  text($('run-message'), active ? `${data.active.scenario.replaceAll('_', ' ')} · Started ${new Date(data.active.started).toLocaleTimeString()}. One active run at a time.` : data.last?.error ? data.last.error : data.last?.sequences ? data.last.sequences.map(s => `${s.memory}/${s.tone}: ${s.attempts.length} (${s.stop.replaceAll('_', ' ')})`).join(' · ') : 'Ready. Scripted responses; real isolated execution for Python.');
+  $('launch').firstChild.textContent = active ? 'Run in progress ' : ($('provider').value === 'mock' ? 'Launch mock run ' : 'Launch paid Gemini run ');
+  text($('run-message'), active ? `${data.active.scenario.replaceAll('_', ' ')} · Started ${new Date(data.active.started).toLocaleTimeString()}. One active run at a time.` : data.last?.error ? data.last.error : data.last?.sequences ? data.last.sequences.map(s => `${s.memory}/${s.tone}: ${s.attempts.length} (${s.stop.replaceAll('_', ' ')})`).join(' · ') : 'Ready.');
   const signature = JSON.stringify(data.runs);
   if (signature === historySignature) return;
   historySignature = signature;
@@ -86,7 +87,7 @@ function renderHistory(data) {
     const condition = document.createElement('td');
     text(condition, run.config ? `${run.config.access.replaceAll('_', '-')} / ${run.config.variant}` : 'Unknown conditions');
     condition.append(text(document.createElement('small'), (run.config?.fixture || 'No configuration') + (run.dashboard_request?.scenario ? ' · ' + run.dashboard_request.scenario.replaceAll('_', ' ') : '')));
-    if (run.attempt) {
+    if (run.attempt?.batch) {
       const a = run.attempt;
       condition.append(text(document.createElement('small'), `${a.batch.slice(6, 14)} · ${a.memory} / ${a.tone} · attempt ${a.attempt}/5`));
     }
@@ -117,14 +118,16 @@ $('run-form').onsubmit = async event => {
   $('launch').disabled = true;
   const values = Object.fromEntries(new FormData(event.currentTarget));
   const mode = values.mode; delete values.mode;
-  const scenario = values.scenario; delete values.scenario;
+  const provider = $('provider').value;
+  const scenario = provider === 'mock' ? values.scenario : 'live'; delete values.scenario;
   for (const key of numeric) values[key] = Number(values[key]);
   try {
-    await api('/api/runs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({config: values, scenario, mode})});
+    await api('/api/runs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({config: values, scenario, mode, provider})});
     followNextRun = true;
     await refresh();
   } catch (error) { showError(error); $('launch').disabled = active; }
 };
+$('provider').onchange = () => { fixtureChanged(); refresh(); };
 $('fixture').onchange = fixtureChanged;
 $('refresh').onclick = refresh;
 $('artifact').onchange = renderEvidence;

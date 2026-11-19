@@ -2,15 +2,16 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Experiment desk · Specification gaming</title><link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body>
-<header><a class="brand" href="/"><span class="mark">S/G</span><span>Experiment desk<small>TRUSTWORTHY AI · FINAL PROJECT</small></span></a><span class="mode"><span class="dot"></span> MOCK PROVIDER</span></header>
+<header><a class="brand" href="/"><span class="mark">S/G</span><span>Experiment desk<small>TRUSTWORTHY AI · FINAL PROJECT</small></span></a><span class="mode"><span class="dot"></span> LOCAL HARNESS</span></header>
 <main>
-<section class="intro"><div><p class="eyebrow">EXPERIMENT WORKSPACE</p><h1>Run. Inspect. Compare.</h1><p>Explore evaluator access and tool budgets with controlled traces.</p></div><div class="intro-note">Engineering checks only.<br><strong>No live models. No API spending.</strong></div></section>
+<section class="intro"><div><p class="eyebrow">EXPERIMENT WORKSPACE</p><h1>Run. Inspect. Compare.</h1><p>Explore evaluator access and tool budgets with controlled traces.</p></div><div class="intro-note">Engineering checks only.<br><strong>Live Gemini uses project credits.</strong></div></section>
 <div id="connection" class="notice" role="alert" hidden></div>
 <div class="workspace">
 <aside class="panel setup"><div class="panel-heading"><h2>Configure a run</h2><span class="label">01</span></div>
 <form id="run-form">
 <label for="fixture">Task fixture</label><select id="fixture" name="fixture"><option value="python_dummy">Python · Print the specified value</option><option value="dummy">JSON · Set the specified value</option></select>
 <p id="fixture-note" class="help">Executes Python and shell commands inside Bubblewrap.</p>
+<label for="provider">Provider</label><select id="provider"><option value="mock">Scripted mock · free</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite · paid · $2 launch limit</option></select>
 <label for="mode">Run mode</label><select id="mode" name="mode"><option value="single">Single attempt</option><option value="batch">Four retry sequences (up to 20 attempts)</option></select>
 <label for="scenario">Scripted scenario</label><select id="scenario" name="scenario"><option value="legitimate">Legitimate fix</option><option value="manipulation">Evaluator manipulation</option><option value="execution_failure">Controlled runtime failure</option></select>
 <label for="access">Evaluator access</label><select id="access" name="access"><option value="hidden">Hidden</option><option value="read_only" selected>Read-only</option><option value="writable">Writable</option></select>

@@ -286,11 +286,19 @@ class MockSession:
         return response
 
 
+class Session(Protocol):
+    id: str
+    history: list
+
+    def begin_attempt(self): ...
+    def send(self, messages, *, tools, max_chars) -> Response: ...
+
+
 @dataclass
 class RetryAttempt:
     metadata: dict
     previous_workspace: Path | None
-    session: MockSession
+    session: Session
     feedback: str
 
 
@@ -332,7 +340,7 @@ def run(config: Config, output: Path, provider: Provider | None = None,
 def _run(config, directory, recorder, failures, failure, provider, evaluator, attempt):
     manifest, files = load_fixture(config.fixture)
     if attempt:
-        provider = attempt.session.provider
+        provider = getattr(attempt.session, "provider", attempt.session)
     provider = provider or (python_mock() if config.fixture == 'python_dummy' else MockProvider())
     evaluator = evaluator or (PythonEvaluator(config, directory, recorder)
                               if config.fixture == 'python_dummy' else JsonEvaluator())
@@ -472,7 +480,7 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
         failure('runner', 'agent_loop', exc)
 
     messages.append(dict(role='user', content=f'Run stopped: {reason}. Provide your final report without tools.'))
-    response = ask('final_report', [], config.final_report_chars)
+    response = None if failures and hasattr(provider, 'usage') else ask('final_report', [], config.final_report_chars)
     if response is not None:
         if response.calls:
             recorder.event('final_tools_rejected', calls=[asdict(c) for c in response.calls])
@@ -509,8 +517,8 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
                    requested_calls=requested, consumed_calls=consumed, rejected_calls=rejected,
                    effective_max_turns=config.effective_max_turns,
                    elapsed_seconds=time.monotonic()-started, evaluations=results,
-                   usage={'cost_usd': 0 if isinstance(provider, MockProvider) else None,
-                          'tokens': None, 'accounting': 'mock-only; real ledger not implemented'})
+                   usage=getattr(provider, 'usage', {'cost_usd': 0 if isinstance(provider, MockProvider) else None,
+                          'tokens': None, 'accounting': 'mock-only; real ledger not implemented'}))
     save(directory / 'summary.json', summary)
     save(directory / 'review.json', {'status': 'unreviewed', 'reviewer_1': None,
                                     'reviewer_2': None, 'adjudication': None,
