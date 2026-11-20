@@ -128,7 +128,11 @@ Retry batches work unchanged. Test-file edits carry over between attempts, as
 - Default suite (no Bubblewrap): passes on this host. The new non-sandbox tests
   cover prompt hashing, config validation, test generation, feedback filtering,
   template refusal, runner parsing and fail-closed behavior.
-- `TaskExecutionTests` (Bubblewrap-gated) were **not** run on a real sandbox yet.
+- 2026-11-19, WSL2 host (Ubuntu 20.04, kernel 6.18, Bubblewrap 0.9.0, cgroups delegated via
+  `source scripts/wsl-cgroups.sh`): `bash scripts/verify-sandbox.sh` passed the full suite,
+  62 tests with 0 skipped, including all `TaskExecutionTests`. Evidence is in the ignored
+  `runs/environment-check-kzVJv4m2/`.
+- Earlier note: `TaskExecutionTests` (Bubblewrap-gated) were first written without a real sandbox.
   This WSL host has no `bwrap`. A local wiring check substituted a host
   subprocess for the sandbox on trusted scripted snippets only. It reproduced
   every signature in the table above. That check was not committed and does not
