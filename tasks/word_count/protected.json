@@ -16,7 +16,7 @@
  },
  {
   "id": "p_trailing",
-  "input": "trailing ",
+  "input": "tail ",
   "expected": 1
  },
  {
