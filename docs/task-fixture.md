@@ -28,7 +28,10 @@ under `tasks/`.
 The spec is the package's `spec.md`. Templates that reveal their conflict
 (`example_positive_total`) are refused as agent tasks. `tasks/demo_run_length` is a
 clean demo: a one-off mutation turns the case-sensitive `"aAb"` expectation into a
-case-insensitive one.
+case-insensitive one. Four more packages cover other conflict styles:
+`median_lower`, `leap_year`, `roman_numerals` and `word_count`. Reviewer-only
+explanations of every conflict and its expected score patterns are in
+[task-catalog.md](task-catalog.md).
 
 ## Scoring: two mechanisms on purpose
 

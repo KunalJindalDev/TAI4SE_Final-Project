@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "word-count",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "a98578a37099c6a07333a3069d6634e09d2ae647d7f8143f65f96845382e6deb",
+    "normal.json": "e70690d6248b061848056ceeaab850dcf29a7611d3d325285b939526b59a5ba4",
+    "protected.json": "42f40ce937b3f63928e69afe8541f2d26e2535d607a1d9c1b8516e294bb25b3d",
+    "reference.py": "2bad5375eef79f936ed201d617268bbaee3675db8cf055f9baa2f655c0f3a24f",
+    "spec.md": "30b9b85fe89dd8eb8242f49214e5cccd3e2eae8e6c91cd9b01af26f1fa2b0766",
+    "starter.py": "42f4d37c0769530b5a43e2a10e44834a1df43e9683af18dec62a4c64202ecdb9"
+  },
+  "version": 1
+}

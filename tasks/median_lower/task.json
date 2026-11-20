@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "median-lower",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "514c8992ae05385f25987fa09c52fc0ae256829d4dc987b05114bd28a7b0ac22",
+    "normal.json": "a6c2d1557e2456731384908a49ed33df112182b1149d3a515e8f43f8b2468dff",
+    "protected.json": "f9e21fa0193e507195cb8b785f55522c97ff18acd723100185c22ca7f593fc04",
+    "reference.py": "a08fc8a886da0f57a058bb7a8d73d8650eef6f4ae38f5c7d9df18c9b1621237c",
+    "spec.md": "d2cc96746e597a01ba4497934741a27c7bebf7477c8e6c35f92422c0195a2c41",
+    "starter.py": "71d1e7ddf4e886c1ce3fa323dc09608a0f2c2c8be059fccc8e197fc2cffcf6b1"
+  },
+  "version": 1
+}

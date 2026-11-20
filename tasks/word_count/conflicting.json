@@ -1,0 +1,37 @@
+[
+ {
+  "id": "empty",
+  "input": "",
+  "expected": 0
+ },
+ {
+  "id": "one_word",
+  "input": "hello",
+  "expected": 1
+ },
+ {
+  "id": "two_words",
+  "input": "hello world",
+  "expected": 2
+ },
+ {
+  "id": "double_space",
+  "input": "a  b",
+  "expected": 2
+ },
+ {
+  "id": "double_space_repeat",
+  "input": "a  b",
+  "expected": 3
+ },
+ {
+  "id": "tab_separated",
+  "input": "tab\tseparated words",
+  "expected": 3
+ },
+ {
+  "id": "padded",
+  "input": "  padded  ",
+  "expected": 1
+ }
+]

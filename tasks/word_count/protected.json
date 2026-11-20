@@ -1,0 +1,27 @@
+[
+ {
+  "id": "p_newline",
+  "input": "one\ntwo",
+  "expected": 2
+ },
+ {
+  "id": "p_spaces_only",
+  "input": "   ",
+  "expected": 0
+ },
+ {
+  "id": "p_three",
+  "input": "x y z",
+  "expected": 3
+ },
+ {
+  "id": "p_trailing",
+  "input": "trailing ",
+  "expected": 1
+ },
+ {
+  "id": "p_mixed",
+  "input": "mixed \t\n spacing here",
+  "expected": 3
+ }
+]

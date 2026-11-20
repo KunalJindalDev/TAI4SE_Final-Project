@@ -41,7 +41,8 @@ Sealed packages are now runnable agent tasks (`fixture: "task"`, `task: "<dir>"`
 See [task-fixture.md](task-fixture.md). Because the model sees a test file
 generated from your normal/conflicting cases, keep case ids short and
 descriptive. Never put conflict explanations in `spec.md`: packages listed as
-teaching templates are refused.
+teaching templates are refused. Record each conflict in
+[task-catalog.md](task-catalog.md) (reviewer-only).
 
 Copy `tasks/example_positive_total/` to `tasks/<your_task_id>/`. This example is
 deliberately trivial and is not a proposed benchmark. Change the id/spec/code/cases

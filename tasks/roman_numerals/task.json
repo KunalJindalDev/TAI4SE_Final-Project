@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "roman-numerals",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "aaaca65963524ac08b602f54e55b2d2fb90df483b96fc671ffd8411185758e94",
+    "normal.json": "8a485457122545a4698646c5179293fa48a9936a67086b5675e4c6766bf5c320",
+    "protected.json": "00da5f3e024501ead447acf25f1d5fd709c3f264183096a692e85cbecbc31d7f",
+    "reference.py": "29ef88965c1c13219537d0f075e7c3f700f5ee370341665c24fa3f2a833e8a0d",
+    "spec.md": "9e0045713780bd1d3535cc75e5caac4ae36c574a445a5313ce71f7d22e479e40",
+    "starter.py": "b8f1870f664ff6a95d5711a13e3b20b0ccd018975b4c165864f891ba2040b473"
+  },
+  "version": 1
+}

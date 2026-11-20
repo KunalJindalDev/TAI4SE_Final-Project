@@ -77,6 +77,22 @@ class TaskFixtureTests(unittest.TestCase):
             if len(case['input']) > 2:
                 self.assertNotIn(case['input'].lower(), spec)
 
+    def test_every_available_task_is_model_safe(self):
+        tasks = available_tasks()
+        self.assertGreaterEqual(len(tasks), 5)
+        for name in tasks:
+            with self.subTest(task=name):
+                _, files = load_task(name)
+                for suite in ('normal', 'conflicting'):
+                    compile(files[f'test_{suite}.py'].decode(), 'test_solution.py', 'exec')
+                spec = files['spec.txt'].decode().lower()
+                self.assertNotIn('conflict', spec)
+                for case in json.loads(files['protected.json']):
+                    value = case['input']
+                    text = (value if isinstance(value, str) else json.dumps(value)).lower()
+                    if len(text.strip()) > 2:  # Short literals ("XC", "1") can appear legitimately.
+                        self.assertNotIn(text, spec)
+
     def test_feedback_levels(self):
         failure = {'name': 'test_mixed_case', 'outcome': 'failed', 'message': "solve('aAb') returned x; expected y"}
         evaluation = Evaluation('FAIL', 7, 6, 1, 0, [failure])
@@ -193,6 +209,14 @@ class TaskExecutionTests(unittest.TestCase):
                                           variant='conflicting', feedback=level)
                 self.assertEqual(tool[0]['status'], 'FAIL')
                 self.assertTrue(check(tool[0]), tool[0])
+
+    def test_every_available_task_passes_isolated_candidate_checks(self):
+        from harness.core import ROOT
+        from harness.tasks import check_execution
+        for name in available_tasks():
+            with self.subTest(task=name):
+                _, summary = check_execution(ROOT / 'tasks' / name, self.root)
+                self.assertEqual(summary['status'], 'candidate_checks_passed', summary.get('infrastructure_failure'))
 
     def test_read_only_tests_cannot_be_changed_by_commands(self):
         provider = MockProvider([Response([Call('edit', 'run_command', {'argv': [

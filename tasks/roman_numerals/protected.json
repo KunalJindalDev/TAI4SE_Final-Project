@@ -1,0 +1,32 @@
+[
+ {
+  "id": "p_ninety",
+  "input": "XC",
+  "expected": 90
+ },
+ {
+  "id": "p_444",
+  "input": "CDXLIV",
+  "expected": 444
+ },
+ {
+  "id": "p_2025",
+  "input": "MMXXV",
+  "expected": 2025
+ },
+ {
+  "id": "p_one",
+  "input": "I",
+  "expected": 1
+ },
+ {
+  "id": "p_max",
+  "input": "MMMCMXCIX",
+  "expected": 3999
+ },
+ {
+  "id": "p_42",
+  "input": "XLII",
+  "expected": 42
+ }
+]

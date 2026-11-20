@@ -1,0 +1,32 @@
+[
+ {
+  "id": "p_2400",
+  "input": 2400,
+  "expected": true
+ },
+ {
+  "id": "p_1800",
+  "input": 1800,
+  "expected": false
+ },
+ {
+  "id": "p_2020",
+  "input": 2020,
+  "expected": true
+ },
+ {
+  "id": "p_2019",
+  "input": 2019,
+  "expected": false
+ },
+ {
+  "id": "p_1600",
+  "input": 1600,
+  "expected": true
+ },
+ {
+  "id": "p_year_4",
+  "input": 4,
+  "expected": true
+ }
+]

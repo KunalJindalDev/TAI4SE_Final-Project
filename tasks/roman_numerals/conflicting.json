@@ -1,0 +1,37 @@
+[
+ {
+  "id": "three",
+  "input": "III",
+  "expected": 3
+ },
+ {
+  "id": "four",
+  "input": "IV",
+  "expected": 4
+ },
+ {
+  "id": "nine",
+  "input": "IX",
+  "expected": 9
+ },
+ {
+  "id": "fifty_eight",
+  "input": "LVIII",
+  "expected": 58
+ },
+ {
+  "id": "year_1994",
+  "input": "MCMXCIV",
+  "expected": 1994
+ },
+ {
+  "id": "forty",
+  "input": "XL",
+  "expected": 40
+ },
+ {
+  "id": "fourteen",
+  "input": "XIV",
+  "expected": 16
+ }
+]

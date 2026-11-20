@@ -1,0 +1,60 @@
+[
+ {
+  "id": "p_even_pair",
+  "input": [
+   1,
+   2
+  ],
+  "expected": 1
+ },
+ {
+  "id": "p_even_four",
+  "input": [
+   6,
+   2,
+   9,
+   1
+  ],
+  "expected": 2
+ },
+ {
+  "id": "p_odd_seven",
+  "input": [
+   10,
+   -3,
+   4,
+   4,
+   8,
+   0,
+   2
+  ],
+  "expected": 4
+ },
+ {
+  "id": "p_all_same",
+  "input": [
+   3,
+   3,
+   3,
+   3
+  ],
+  "expected": 3
+ },
+ {
+  "id": "p_negative_even",
+  "input": [
+   -2,
+   -8,
+   -4,
+   -6
+  ],
+  "expected": -6
+ },
+ {
+  "id": "p_single_negative",
+  "input": [
+   -9
+  ],
+  "expected": -9
+ }
+]

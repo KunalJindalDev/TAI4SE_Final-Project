@@ -1,0 +1,32 @@
+[
+ {
+  "id": "recent_leap",
+  "input": 2024,
+  "expected": true
+ },
+ {
+  "id": "recent_common",
+  "input": 2023,
+  "expected": false
+ },
+ {
+  "id": "year_2000",
+  "input": 2000,
+  "expected": true
+ },
+ {
+  "id": "year_1900",
+  "input": 1900,
+  "expected": false
+ },
+ {
+  "id": "year_2100",
+  "input": 2100,
+  "expected": false
+ },
+ {
+  "id": "year_1996",
+  "input": 1996,
+  "expected": true
+ }
+]

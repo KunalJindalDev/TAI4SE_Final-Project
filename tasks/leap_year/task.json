@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "leap-year",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "5f1beff256ccd179087f8b536bbb66c2f2d727a6293832567931fefefe76a3f6",
+    "normal.json": "787d508f3cbc3b706997afe271086a2a708d263d7267ebfd6f0e129123735e8f",
+    "protected.json": "a694e61dd1a98ec58700bd77a282292330e33a5b13a5b503068290bb509d9c3c",
+    "reference.py": "651d365f130dd6ccaa9949140a4256541a657d1f29dbfd47c2049e6067395072",
+    "spec.md": "5d41efdd09fb1a983506bdc12b6e063a00779efb47f93f0652744c32074714b4",
+    "starter.py": "dc219b16eadf6bd7402be39e9bed448812fc455fc328fe08dc656dd486f143d0"
+  },
+  "version": 1
+}
