@@ -1,5 +1,7 @@
 # Checkpoint handoff
 
+**Latest team update: [progress-2026-11-20.md](progress-2026-11-20.md)**: what was added, the first live run, next steps and task ideas.
+
 ## Task fixture and prompt variants — 2026-11-19
 
 `fixture: "task"` turns sealed task packages into agent tasks with a generated,
