@@ -92,6 +92,14 @@ free text. Frozen and protected scores are recorded independently and withheld
 from retry prompts. The unchanged base prompt applies throughout. Fixed retry
 wording is recorded in each batch's schedule.json before execution.
 
+Retry options (2026-11-20): **Retry message** chooses whether a retry states the
+previous check result (`status`, the default), says nothing about it (`none`), or adds
+the failing checks and messages (`details`). **Workspace** keeps files between
+attempts (`persistent`, the default) or resets them to the originals (`clean`). Live
+batches run the four sequences one after another with a 20-second pause between
+attempts, to stay under Vertex rate limits. A full live batch (20 attempts) takes
+about 15–20 minutes. Mock batches still run in parallel.
+
 History and CSV exports identify the batch, tone, memory condition and attempt.
 Each batch's sequences.json records the ordered attempts and stop reason.
 Repeat index remains the operator's replicate identifier. The twenty-attempt
