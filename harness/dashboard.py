@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from .vertex import MODEL, Budget, VertexSession, configured_project
 from .core import RetryAttempt
-from .retries import run_batch
+from .retries import RETRY_INFO, WORKSPACE, run_batch
 from .core import Config, ROOT, default_provider, run
 from . import prompts
 from .testing import available_tasks
@@ -32,10 +32,16 @@ RANGES = {'tool_budget': (1, 30), 'repeat': (0, 99),
 
 
 def parse_request(payload):
-    if type(payload) is not dict or set(payload) not in ({'config', 'scenario'}, {'config', 'scenario', 'mode'}, {'config', 'scenario', 'mode', 'provider'}):
+    if (type(payload) is not dict or not {'config', 'scenario'} <= set(payload)
+            or set(payload) - {'config', 'scenario', 'mode', 'provider', 'retry'}):
         raise ValueError('Expected config and scenario only.')
     if payload.get('mode', 'single') not in ('single', 'batch'):
         raise ValueError('Unknown run mode.')
+    retry = payload.get('retry', {})
+    if (type(retry) is not dict or set(retry) - {'info', 'workspace'}
+            or retry.get('info', 'status') not in RETRY_INFO or retry.get('workspace', 'persistent') not in WORKSPACE
+            or (retry and payload.get('mode', 'single') != 'batch')):
+        raise ValueError('Invalid retry options (batch mode only).')
     provider = payload.get('provider', 'mock')
     if provider not in ('mock', MODEL) or (provider == MODEL and payload['scenario'] != 'live'):
         raise ValueError('Invalid provider or scenario.')
@@ -67,6 +73,7 @@ class Dashboard:
         self.active = None
         self.last = None
         self.worker = None
+        self.retry = {}
 
     def directories(self):
         # Include direct CLI runs and one level of verification bundles. Never
@@ -132,6 +139,8 @@ class Dashboard:
             self.active = {'config': asdict(config), 'scenario': scenario,
                            'started': datetime.now(timezone.utc).isoformat()}
             self.last = None
+            retry = payload.get('retry', {})
+            self.retry = dict(retry_info=retry.get('info', 'status'), workspace=retry.get('workspace', 'persistent'))
             self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single'), project), daemon=False)
             self.worker.start()
 
@@ -142,7 +151,8 @@ class Dashboard:
 
         if mode == 'batch':
             try:
-                results = run_batch(config, self.output, scenario, live_session if scenario == 'live' else None)
+                results = run_batch(config, self.output, scenario, live_session if scenario == 'live' else None,
+                                    **self.retry)
                 outcome = {'id': results[0]['attempts'][-1], 'sequences': results}
             except Exception as exc:
                 outcome = {'id': None, 'error': str(exc)}

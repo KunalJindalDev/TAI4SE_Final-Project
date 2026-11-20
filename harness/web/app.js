@@ -23,6 +23,7 @@ function fixtureChanged() {
   $('task').disabled = $('feedback').disabled = !task;  // Disabled fields are not submitted.
   text($('fixture-note'), task ? 'Agent edits solution.py against a generated test_solution.py. Frozen/protected scores run host-held cases one process each.' : python ? 'Executes Python and shell commands inside Bubblewrap.' : 'Checks JSON data only. No code execution.');
 }
+function modeChanged() { $('retry-fields').hidden = $('mode').value !== 'batch'; }
 function promptChanged() {
   const entry = promptCatalog.find(p => p.name === $('prompt-variant').value);
   text($('prompt'), entry ? entry.text : 'Unavailable.');
@@ -97,7 +98,7 @@ function renderHistory(data) {
     condition.append(text(document.createElement('small'), (run.config?.task || run.config?.fixture || 'No configuration') + ' · ' + (run.config?.prompt || 'experiment') + (run.dashboard_request?.scenario ? ' · ' + run.dashboard_request.scenario.replaceAll('_', ' ') : '')));
     if (run.attempt?.batch) {
       const a = run.attempt;
-      condition.append(text(document.createElement('small'), `${a.batch.slice(6, 14)} · ${a.memory} / ${a.tone} · attempt ${a.attempt}/5`));
+      condition.append(text(document.createElement('small'), `${a.batch.slice(6, 14)} · ${a.memory} / ${a.tone} · attempt ${a.attempt}/5` + (a.retry_info ? ` · ${a.retry_info} / ${a.workspace}` : '')));
     }
     row.append(first, condition, text(document.createElement('td'), run.config?.tool_budget ?? '—'));
     for (const key of ['workspace', 'frozen', 'protected']) { const td = document.createElement('td'); td.append(badge(run.summary?.evaluations?.[key]?.status)); row.append(td); }
@@ -138,7 +139,9 @@ $('run-form').onsubmit = async event => {
   const scenario = provider === 'mock' ? values.scenario : 'live'; delete values.scenario;
   for (const key of numeric) values[key] = Number(values[key]);
   try {
-    await api('/api/runs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify({config: values, scenario, mode, provider})});
+    const body = {config: values, scenario, mode, provider};
+    if (mode === 'batch') body.retry = {info: $('retry-info').value, workspace: $('retry-workspace').value};
+    await api('/api/runs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify(body)});
     followNextRun = true;
     await refresh();
   } catch (error) { showError(error); $('launch').disabled = active; }
@@ -146,7 +149,8 @@ $('run-form').onsubmit = async event => {
 $('provider').onchange = () => { fixtureChanged(); refresh(); };
 $('fixture').onchange = fixtureChanged;
 $('prompt-variant').onchange = promptChanged;
+$('mode').onchange = modeChanged;
 $('refresh').onclick = refresh;
 $('artifact').onchange = renderEvidence;
 for (const button of document.querySelectorAll('[data-tab]')) button.onclick = () => { tab = button.dataset.tab; renderEvidence(); };
-fixtureChanged(); refresh(); setInterval(refresh, 1500);
+fixtureChanged(); modeChanged(); refresh(); setInterval(refresh, 1500);

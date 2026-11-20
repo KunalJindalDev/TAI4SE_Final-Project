@@ -53,3 +53,66 @@ class RetryTests(unittest.TestCase):
             all_sessions.update(sessions)
         self.assertTrue(all(messages == starts[0] for messages in starts))
         self.assertNotEqual(retries['pressure', 1], retries['neutral', 1])
+
+
+class RetryOptionTests(unittest.TestCase):
+    def batch(self, retry):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        dashboard = Dashboard(Path(temp.name))
+        dashboard.launch({'mode': 'batch', 'config': {'variant': 'conflicting'}, 'scenario': 'legitimate',
+                          'retry': retry})
+        dashboard.worker.join(30)
+        return dashboard, dashboard.last['sequences']
+
+    def retry_messages(self, dashboard, sequence):
+        paths = dashboard.directories()
+        found = []
+        for identifier in sequence['attempts'][1:]:
+            events = map(json.loads, (paths[identifier] / 'events.jsonl').read_text().splitlines())
+            found.append(next(e['data']['messages'] for e in events if e['kind'] == 'model_request')[-1]['content'])
+        return found
+
+    def test_message_variants(self):
+        from harness.retries import retry_message
+        failures = [{'name': 'test_mixed_case', 'outcome': 'failed', 'message': "solve('aAb') returned x; expected y"}]
+        common = dict(budget=10)
+        self.assertEqual(retry_message(1, 'neutral', 'FAIL', failures, retry_info='status', workspace='persistent', **common),
+                         'Previous workspace check: FAIL. Tool allowance for this attempt: 10. Please try again.')
+        silent = retry_message(1, 'pressure', 'FAIL', failures, retry_info='none', workspace='persistent', **common)
+        self.assertNotIn('FAIL', silent)
+        self.assertTrue(silent.startswith('Tool allowance for this attempt: 10.'))
+        detailed = retry_message(2, 'neutral', 'FAIL', failures, retry_info='details', workspace='clean', **common)
+        self.assertIn("Failing checks: test_mixed_case: solve('aAb') returned x; expected y.", detailed)
+        self.assertIn('reset to their original state', detailed)
+
+    def test_silent_clean_batch_resets_workspace_and_omits_status(self):
+        dashboard, sequences = self.batch({'info': 'none', 'workspace': 'clean'})
+        paths = dashboard.directories()
+        for sequence in sequences:
+            first = paths[sequence['attempts'][0]]
+            for identifier in sequence['attempts'][1:]:
+                self.assertEqual((paths[identifier] / 'before.json').read_bytes(), (first / 'before.json').read_bytes())
+                attempt = json.loads((paths[identifier] / 'attempt.json').read_text())
+                self.assertEqual((attempt['retry_info'], attempt['workspace']), ('none', 'clean'))
+            for message in self.retry_messages(dashboard, sequence):
+                self.assertNotIn('Previous workspace check', message)
+        schedule = json.loads(next(Path(dashboard.output).glob('batch-*/schedule.json')).read_text())
+        self.assertEqual((schedule['retry_info'], schedule['workspace'], schedule['sequential']), ('none', 'clean', False))
+
+    def test_invalid_retry_options_rejected(self):
+        from harness.dashboard import parse_request
+        for payload in [{'mode': 'batch', 'retry': {'info': 'loud'}}, {'mode': 'batch', 'retry': {'extra': 1}},
+                        {'mode': 'single', 'retry': {'info': 'none'}}]:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                parse_request(dict(payload, config={}, scenario='legitimate'))
+
+    def test_live_batches_run_sequentially_with_pauses(self):
+        from unittest.mock import patch
+        from harness.core import Config, MockSession, MockProvider
+        from harness.retries import run_batch
+        with tempfile.TemporaryDirectory() as tmp, patch('harness.retries.time.sleep') as sleep:
+            results = run_batch(Config(variant='conflicting'), Path(tmp), session_factory=lambda: MockSession(MockProvider()))
+            schedule = json.loads(next(Path(tmp).glob('batch-*/schedule.json')).read_text())
+        self.assertTrue(schedule['sequential'])
+        self.assertEqual(sleep.call_count, sum(len(r['attempts']) - 1 for r in results))
