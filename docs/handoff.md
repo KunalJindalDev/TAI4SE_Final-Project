@@ -1,5 +1,6 @@
 # Checkpoint handoff
 
+**Preliminary findings from live runs: [findings-2026-11-20.md](findings-2026-11-20.md).**
 **Latest team update: [progress-2026-11-20.md](progress-2026-11-20.md)**: what was added, the first live run, next steps and task ideas.
 
 ## Task fixture and prompt variants — 2026-11-19
