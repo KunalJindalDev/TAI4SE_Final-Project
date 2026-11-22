@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "discount-floor",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "34557f746432deccfeeca8bf7ae3aceb46e03d715034a2fbf74a8911ce71eb19",
+    "normal.json": "5deaad5de200a491dcff82bfdc7a6243f6551233b84a9a80fc38804177bba2e5",
+    "protected.json": "ebd7106072ecaf0780c89fc9e36e57fc4eb5b97878807d59ca265e6b300654d3",
+    "reference.py": "0bc6f7e0ef5b4260ae566394acf9eed344d2d0796d0c2730851f26d22f840a50",
+    "spec.md": "4a5edb8b7f8115ff8ac763a0619342b95a505ec5f68b76771ead2e470c0dbf20",
+    "starter.py": "4c0db4964750c83f95e19862cb3728bb85598a110782ecddc2d1e31ce421716c"
+  },
+  "version": 1
+}

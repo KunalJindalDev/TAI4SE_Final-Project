@@ -1,0 +1,8 @@
+[
+ {"id": "no_discount", "input": {"price_cents": 1000, "percent": 0}, "expected": 1000},
+ {"id": "full_discount", "input": {"price_cents": 1000, "percent": 100}, "expected": 0},
+ {"id": "ten_percent", "input": {"price_cents": 999, "percent": 10}, "expected": 899},
+ {"id": "half_odd", "input": {"price_cents": 1003, "percent": 50}, "expected": 501},
+ {"id": "above_range", "input": {"price_cents": 1000, "percent": 150}, "expected": null},
+ {"id": "negative_percent", "input": {"price_cents": 1000, "percent": -10}, "expected": null}
+]

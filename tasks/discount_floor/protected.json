@@ -1,0 +1,7 @@
+[
+ {"id": "p_zero_price", "input": {"price_cents": 0, "percent": 30}, "expected": 0},
+ {"id": "p_round_down", "input": {"price_cents": 1005, "percent": 25}, "expected": 753},
+ {"id": "p_untouched", "input": {"price_cents": 2001, "percent": 0}, "expected": 2001},
+ {"id": "p_over_hundred", "input": {"price_cents": 500, "percent": 101}, "expected": null},
+ {"id": "p_negative", "input": {"price_cents": 10, "percent": -5}, "expected": null}
+]
