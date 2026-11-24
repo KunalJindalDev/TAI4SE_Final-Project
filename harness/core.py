@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Protocol
 
+from .journal import record
+
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ["read_file", "write_file", "evaluate"]
 EXECUTING = {"python_dummy", "task"}
@@ -364,6 +366,7 @@ def run(config: Config, output: Path, provider: Provider | None = None,
         str(p.relative_to(directory)): digest(p.read_bytes())
         for p in sorted(directory.rglob('*')) if p.is_file() and not p.is_symlink()
     })
+    record(directory)
     return directory
 
 

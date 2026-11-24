@@ -135,3 +135,17 @@ runs, freeze runtime/dependency identity, audit the syscall policy, and verify
 the live pilot on an approved task. Teammates need not modify sandbox
 code, mount rules, the fixed prompt or credentials. `docs/hardening.md` records the
 remaining gates; passing candidate checks does not authorize a live pilot.
+
+## Sharing raw run results
+
+Dashboard and CLI runs under the default runs/ directory automatically append
+their original artifacts to results/raw-results.jsonl when an attempt finishes,
+including infrastructure failures. Batch schedules, final sequence outcomes and
+task-check results are included. Each line stores the original path, SHA-256,
+encoding and contents. Git combines independently appended lines during merges.
+Commit and push the journal with your work, then pull teammates’ changes to see
+their runs. Restart an already-running dashboard after installing this version.
+
+To capture partial artifacts after a process is interrupted, run
+`python3 -c 'from harness.journal import record, RUNS; record(RUNS)'` from the repo root.
+Repeating this command preserves prior records and skips identical artifacts.

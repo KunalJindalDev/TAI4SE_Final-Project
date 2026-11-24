@@ -13,6 +13,8 @@ import secrets
 import threading
 from urllib.parse import urlsplit
 
+from .journal import record
+
 from .vertex import MODEL, Budget, VertexSession, configured_project
 from .core import RetryAttempt
 from .retries import RETRY_INFO, WORKSPACE, run_batch
@@ -176,6 +178,7 @@ class Dashboard:
                 'scenario': scenario, 'config': asdict(config),
                 'provider': MODEL if scenario == 'live' else 'scripted-mock-v1', 'started': self.active['started'],
             }, indent=2) + '\n')
+            record(directory.parent / (directory.name + '.dashboard.json'))
             outcome = {'id': directory.name, 'error': None}
         except Exception as exc:
             outcome = {'id': None, 'error': f'{type(exc).__name__}: {exc}'}

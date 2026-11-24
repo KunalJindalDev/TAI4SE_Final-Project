@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import uuid
 
+from .journal import record
+
 from .core import Config, ROOT, Workspace, save
 from .sandbox import Bubblewrap, SandboxError
 
@@ -120,6 +122,7 @@ def check_execution(directory, output):
     save(evidence / 'artifacts.sha256.json', {
         str(p.relative_to(evidence)): hashlib.sha256(p.read_bytes()).hexdigest()
         for p in sorted(evidence.rglob('*')) if p.is_file() and not p.is_symlink()})
+    record(evidence)
     return evidence, summary
 
 

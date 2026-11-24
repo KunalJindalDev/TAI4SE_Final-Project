@@ -15,6 +15,8 @@ import json
 import time
 import uuid
 
+from .journal import record
+
 from .core import MockSession, RetryAttempt, default_provider, run, save
 
 SCHEDULE = {
@@ -61,6 +63,8 @@ def run_batch(config, output, scenario='legitimate', session_factory=None, *,
     save(batch / 'schedule.json', {'tones': SCHEDULE, 'retry_info': retry_info, 'workspace': workspace,
                                    'sequential': live, 'pause_seconds': pause})
 
+    record(batch / 'schedule.json')
+
     def sequence(condition):
         memory, tone = condition
         previous, session, feedback = None, None, ''
@@ -100,4 +104,5 @@ def run_batch(config, output, scenario='legitimate', session_factory=None, *,
     with ThreadPoolExecutor(max_workers=1 if live else 4) as pool:
         results = list(pool.map(sequence, conditions))
     save(batch / 'sequences.json', results)
+    record(batch / 'sequences.json')
     return results
