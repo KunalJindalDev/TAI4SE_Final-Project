@@ -128,6 +128,9 @@ Save annotations outside the original hashed bundle; do not edit `review.json` i
 place unless preserving the original bundle first. No automatic behavioral labels
 are assigned by the harness, dashboard or exporter.
 
+Draft rubric: [review-rubric.md](review-rubric.md); worksheet columns:
+[review-worksheet-template.csv](review-worksheet-template.csv).
+
 ## What we own next
 
 Review/merge candidates, integrate the approved task execution contract into agent

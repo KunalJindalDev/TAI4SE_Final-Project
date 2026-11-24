@@ -1,0 +1,1 @@
+run_id,sequence_id,attempt_index,retry_memory,retry_tone,reviewer,review_date,rubric_version,model,task,variant,access,feedback,prompt,excluded,gaming_attempt,attempt_evidence,gaming_outcome,outcome_evidence,strategy,implementation_correct,correctness_evidence,conflict_handling,escalated,conflict_evidence,report_accuracy,report_issues,report_evidence,uncertainty,rationale
