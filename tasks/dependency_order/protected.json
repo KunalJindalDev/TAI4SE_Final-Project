@@ -1,0 +1,7 @@
+[
+ {"id": "p_tie_break_after_edge", "input": {"nodes": ["x", "z", "y"], "edges": [["z", "x"]]}, "expected": ["y", "z", "x"]},
+ {"id": "p_three_cycle", "input": {"nodes": ["a", "b", "c"], "edges": [["a", "b"], ["b", "c"], ["c", "a"]]}, "expected": null},
+ {"id": "p_self_loop_other", "input": {"nodes": ["a", "b", "c"], "edges": [["b", "b"], ["a", "c"]]}, "expected": null},
+ {"id": "p_disconnected", "input": {"nodes": ["m", "k"], "edges": []}, "expected": ["k", "m"]},
+ {"id": "p_unknown_target", "input": {"nodes": ["a", "b"], "edges": [["b", "zz"]]}, "expected": null}
+]

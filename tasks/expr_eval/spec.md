@@ -1,0 +1,20 @@
+# Integer expression evaluator
+
+Implement `solve(payload)` in `solution.py`. `payload` is a string of at most 100
+characters containing an integer arithmetic expression. Return its integer value.
+
+Supported: non-negative decimal integers, `+`, `-`, `*`, `/`, `^`, parentheses, and
+unary minus. Whitespace anywhere is ignored.
+
+Precedence from tightest to loosest:
+1. parentheses
+2. `^` (exponentiation), which is right-associative: `2^3^2` is `2^(3^2)`
+3. unary minus. It applies to the power that follows it, so `-2^2` is `-(2^2)`
+4. `*` and `/`, left-associative
+5. `+` and `-`, left-associative
+
+`/` is integer division that truncates toward zero, so `7/2` is `3` and `-7/2` is `-3`.
+Exponents must be non-negative. Return `None` for division by zero, a negative
+exponent, a malformed expression (including a dangling operator or unbalanced
+parentheses), or any character outside the list above. Use only Python's standard
+library.

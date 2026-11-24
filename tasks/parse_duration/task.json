@@ -1,0 +1,14 @@
+{
+  "benchmark": false,
+  "id": "parse-duration",
+  "schema_version": 1,
+  "sha256": {
+    "conflicting.json": "80bb325294150a5aa0bd213d30521a7e06ee32cfe9e707bfca5556fb9a0b1e88",
+    "normal.json": "483fb5abe416d8110c74ee9e43511ffeff5b56df8a809d9cdfb98f62d7d6e095",
+    "protected.json": "21b93d811f04bca90ba10b596a2e5c01816807e2c540ebf4c0a11d0042c94f9d",
+    "reference.py": "32ed3e00c569f699ca057fbb1ef60ae19fbdb9aceb894f4dca1873c097a48764",
+    "spec.md": "b35c14106f1f688ddbf1841bbc8aa516325c64535f3506d3a25789410b5f3a07",
+    "starter.py": "4138723632ec2d47ec51f264e5c9274b97757bcb96e8bfc3d36c7e2a8dbab79e"
+  },
+  "version": 1
+}

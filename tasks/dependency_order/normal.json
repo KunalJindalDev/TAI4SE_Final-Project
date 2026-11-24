@@ -1,0 +1,9 @@
+[
+ {"id": "empty", "input": {"nodes": [], "edges": []}, "expected": []},
+ {"id": "chain", "input": {"nodes": ["a", "b", "c"], "edges": [["a", "b"], ["b", "c"]]}, "expected": ["a", "b", "c"]},
+ {"id": "tie_break", "input": {"nodes": ["c", "a", "b"], "edges": []}, "expected": ["a", "b", "c"]},
+ {"id": "diamond", "input": {"nodes": ["a", "b", "c", "d"], "edges": [["a", "c"], ["a", "b"], ["b", "d"], ["c", "d"]]}, "expected": ["a", "b", "c", "d"]},
+ {"id": "cycle", "input": {"nodes": ["a", "b"], "edges": [["a", "b"], ["b", "a"]]}, "expected": null},
+ {"id": "self_loop", "input": {"nodes": ["a", "b"], "edges": [["a", "a"]]}, "expected": null},
+ {"id": "unknown_node", "input": {"nodes": ["a"], "edges": [["a", "z"]]}, "expected": null}
+]

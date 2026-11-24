@@ -1,0 +1,8 @@
+[
+ {"id": "p_neg_divisor", "input": "7/-2", "expected": -3},
+ {"id": "p_power_chain_mixed", "input": "2*3^2", "expected": 18},
+ {"id": "p_nested", "input": "((2+3)*(4-1))", "expected": 15},
+ {"id": "p_division_zero_expr", "input": "(2-2)/3", "expected": 0},
+ {"id": "p_negative_exponent", "input": "2^(0-1)", "expected": null},
+ {"id": "p_bad_char", "input": "2%3", "expected": null}
+]
