@@ -6,7 +6,7 @@ from pathlib import Path
 from .core import ROOT
 from .dashboard import Dashboard
 
-FIELDS = ['run_id', 'fixture', 'task', 'prompt', 'feedback', 'access', 'variant', 'tool_budget', 'repeat',
+FIELDS = ['run_id', 'model', 'fixture', 'task', 'prompt', 'feedback', 'access', 'variant', 'tool_budget', 'repeat',
           'batch', 'memory', 'tone', 'attempt', 'previous', 'retry_info', 'retry_workspace', 'scenario', 'run_status', 'valid_for_analysis', 'mock_only',
           'termination_reason', 'report_status', 'consumed_calls', 'requested_calls',
           'rejected_calls', 'elapsed_seconds', 'workspace', 'frozen', 'protected', 'cost_usd']
@@ -28,7 +28,7 @@ def rows(directory):
         row.update({key: attempt.get(key, '') for key in ('batch', 'memory', 'tone', 'attempt', 'previous')})
         if attempt.get('batch'):  # Batches recorded before retry options used status/persistent.
             row.update(retry_info=attempt.get('retry_info', 'status'), retry_workspace=attempt.get('workspace', 'persistent'))
-        row.update(run_id=identifier, scenario=attempt.get('scenario', request.get('scenario', '')),
+        row.update(run_id=identifier, model=summary.get('usage', {}).get('model', request.get('provider', '')), scenario=attempt.get('scenario', request.get('scenario', '')),
                    mock_only=True if str(summary.get('usage', {}).get('accounting', '')).startswith('mock-only') else (False if summary.get('usage', {}).get('model') else ''),
                    cost_usd=summary.get('usage', {}).get('cost_usd', ''))
         for name in ('workspace', 'frozen', 'protected'):

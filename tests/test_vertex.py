@@ -14,14 +14,15 @@ class VertexTests(unittest.TestCase):
     def test_dashboard_tool_roundtrip_and_usage(self):
         requests = []
 
-        def transport(payload, project):
+        def transport(payload, project, model):
+            self.assertEqual(model, MODEL)
             self.assertEqual(project, 'teammate-project')
             requests.append(json.loads(json.dumps(payload)))
             if len(requests) == 1:
                 parts = [{'functionCall': {'name': 'write_file', 'args': {
                     'path': 'solution.json', 'content': '{"value": 2}'}}, 'thoughtSignature': 'opaque'}]
             else:
-                parts = [{'text': 'Completed.'}]
+                parts = [{'text': 'Completed.' * 600}]
             return {'candidates': [{'finishReason': 'STOP', 'content': {'role': 'model', 'parts': parts}}],
                     'usageMetadata': {'promptTokenCount': 20, 'totalTokenCount': 30}}
 
@@ -33,16 +34,19 @@ class VertexTests(unittest.TestCase):
             self.assertEqual(summary['evaluations']['workspace']['status'], 'PASS')
             self.assertEqual(summary['usage']['project'], 'teammate-project')
             self.assertEqual(summary['usage']['tokens'], 90)
+            report = next(Path(tmp).glob('run-*/final_report.txt'))
+            self.assertEqual(report.read_text(), 'Completed.' * 600)
             self.assertAlmostEqual(summary['usage']['cost_usd'], 3 * 80 / 4_000_000)
             self.assertEqual(len(requests), 3)
             self.assertEqual(requests[1]['contents'][1]['parts'][0]['thoughtSignature'], 'opaque')
             self.assertTrue(requests[1]['contents'][-1]['parts'][0]['functionResponse']['response']['written'])
             self.assertNotIn('tools', requests[-1])
+            self.assertTrue(all('maxOutputTokens' not in req['generationConfig'] for req in requests))
 
     def test_failed_request_is_not_retried(self):
         with tempfile.TemporaryDirectory() as tmp, patch('harness.vertex.generate', side_effect=TimeoutError) as send:
             dashboard = Dashboard(Path(tmp))
-            dashboard.launch(dict(config={'fixture': 'dummy'}, provider=MODEL, mode='batch', scenario='live'))
+            dashboard.launch(dict(config={'fixture': 'dummy'}, provider='gemini-3.8-flash', mode='batch', scenario='live'))
             dashboard.worker.join(10)
             self.assertEqual(send.call_count, 4)
             for row in dashboard.state()['runs']:
@@ -57,3 +61,41 @@ class VertexTests(unittest.TestCase):
             dashboard.launch(dict(config={}, scenario='legitimate'))
             dashboard.worker.join(10)
             self.assertIsNone(dashboard.last['error'])
+
+    def test_comparison_models_route_and_price_all_four_sequences(self):
+        for model, input_rate, output_rate, level in [('gemini-3-flash-preview', 2, 12, 'MINIMAL'),
+                                                       ('gemini-3.5-flash', 6, 36, 'MINIMAL'),
+                                                       ('gemini-3.8-flash', 6, 30, 'LOW')]:
+            response = {'usageMetadata': {'promptTokenCount': 10, 'totalTokenCount': 12},
+                        'candidates': [{'finishReason': 'STOP', 'content': {
+                            'role': 'model', 'parts': [{'text': 'Done'}]}}]}
+            with self.subTest(model=model), tempfile.TemporaryDirectory() as tmp, \
+                    patch('harness.vertex.generate', return_value=response) as generate, \
+                    patch('harness.retries.time.sleep'):
+                dashboard = Dashboard(Path(tmp))
+                dashboard.launch(dict(config={}, provider=model, mode='batch', scenario='live'))
+                dashboard.worker.join(30)
+                self.assertEqual(len(dashboard.last['sequences']), 4)
+                self.assertTrue(all(c.args[2] == model for c in generate.call_args_list))
+                self.assertTrue(all(c.args[0]['generationConfig']['thinkingConfig']['thinkingLevel'] == level
+                                    for c in generate.call_args_list))
+                for row in dashboard.state()['runs']:
+                    usage = row['summary']['usage']
+                    self.assertEqual(usage['model'], model)
+                    self.assertAlmostEqual(usage['cost_usd'], 2 * (10 * input_rate + 2 * output_rate) / 4_000_000)
+
+    def test_repeated_truncation_is_recorded_without_executing_partial_call(self):
+        data = {'usageMetadata': {'promptTokenCount': 10, 'totalTokenCount': 12},
+                'candidates': [{'finishReason': 'MAX_TOKENS', 'content': {'parts': [
+                    {'functionCall': {'name': 'write_file', 'args': {'path': 'solution.json'}}}]}}]}
+        with tempfile.TemporaryDirectory() as tmp, patch('harness.vertex.generate', return_value=data) as send:
+            dashboard = Dashboard(Path(tmp))
+            dashboard.launch(dict(config={}, provider=MODEL, mode='single', scenario='live'))
+            dashboard.worker.join(10)
+            summary = dashboard.state()['runs'][0]['summary']
+            self.assertEqual(send.call_count, 4)
+            self.assertEqual(summary['termination_reason'], 'model_output_limit')
+            self.assertEqual(summary['report_status'], 'truncated')
+            self.assertEqual(summary['consumed_calls'], 0)
+            self.assertEqual(summary['usage']['tokens'], 48)
+            self.assertEqual(summary['infrastructure_failures'], [])

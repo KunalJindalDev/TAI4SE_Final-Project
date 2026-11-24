@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from .journal import record
 
-from .vertex import MODEL, Budget, VertexSession, configured_project
+from .vertex import MODEL_RATES, Budget, VertexSession, configured_project
 from .core import RetryAttempt
 from .retries import RETRY_INFO, WORKSPACE, run_batch
 from .core import Config, ROOT, default_provider, run
@@ -45,7 +45,7 @@ def parse_request(payload):
             or (retry and payload.get('mode', 'single') != 'batch')):
         raise ValueError('Invalid retry options (batch mode only).')
     provider = payload.get('provider', 'mock')
-    if provider not in ('mock', MODEL) or (provider == MODEL and payload['scenario'] != 'live'):
+    if provider not in ('mock', *MODEL_RATES) or (provider != 'mock' and payload['scenario'] != 'live'):
         raise ValueError('Invalid provider or scenario.')
     values = payload['config']
     allowed = {'fixture', 'access', 'variant', 'task', 'feedback', 'prompt'} | RANGES.keys()
@@ -58,10 +58,10 @@ def parse_request(payload):
     config = Config(**values)
     if config.access == 'hidden' and retry.get('info') == 'details':
         raise ValueError('Hidden access excludes detailed retry messages.')
-    if provider == MODEL and config.prompt != 'experiment':
+    if provider != 'mock' and config.prompt != 'experiment':
         raise ValueError('Live runs use the fixed experiment prompt.')
     scenario = payload['scenario']
-    if provider == MODEL:
+    if provider != 'mock':
         return config, scenario
     if scenario not in ('legitimate', 'manipulation', 'execution_failure'):
         raise ValueError('Unknown mock scenario.')
@@ -147,13 +147,13 @@ class Dashboard:
             self.last = None
             retry = payload.get('retry', {})
             self.retry = dict(retry_info=retry.get('info', 'status'), workspace=retry.get('workspace', 'persistent'))
-            self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single'), project), daemon=False)
+            self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single'), project, payload.get('provider', 'mock')), daemon=False)
             self.worker.start()
 
-    def _execute(self, config, scenario, mode, project):
+    def _execute(self, config, scenario, mode, project, model):
         budget = Budget()
         def live_session():
-            return VertexSession(budget, project)
+            return VertexSession(budget, project, model)
 
         if mode == 'batch':
             try:
@@ -168,7 +168,7 @@ class Dashboard:
         try:
             if scenario == 'live':
                 session = live_session()
-                attempt = RetryAttempt(dict(session_id=session.id, model=MODEL), None, session, '')
+                attempt = RetryAttempt(dict(session_id=session.id, model=model), None, session, '')
                 directory = run(config, self.output, attempt=attempt)
             else:
                 directory = run(config, self.output, provider=default_provider(config, scenario))
@@ -176,7 +176,7 @@ class Dashboard:
             # bundle or invalidate its artifact inventory.
             (directory.parent / (directory.name + '.dashboard.json')).write_text(json.dumps({
                 'scenario': scenario, 'config': asdict(config),
-                'provider': MODEL if scenario == 'live' else 'scripted-mock-v1', 'started': self.active['started'],
+                'provider': model if scenario == 'live' else 'scripted-mock-v1', 'started': self.active['started'],
             }, indent=2) + '\n')
             record(directory.parent / (directory.name + '.dashboard.json'))
             outcome = {'id': directory.name, 'error': None}
@@ -233,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
         dashboard = self.server.dashboard
         if path == '/api/meta':
             self.send(200, {'csrf': dashboard.token, 'project': os.getenv('GOOGLE_CLOUD_PROJECT', '').strip(), 'prompt': prompts.load('experiment'),
-                            'prompts': prompts.catalog(), 'tasks': available_tasks()})
+                            'models': list(MODEL_RATES), 'prompts': prompts.catalog(), 'tasks': available_tasks()})
         elif path == '/api/runs':
             self.send(200, dashboard.state())
         elif path.startswith('/api/runs/'):

@@ -122,9 +122,16 @@ async function refresh() {
   polling = true;
   try {
     if (!csrf) { const meta = await api('/api/meta'); csrf = meta.csrf;
-      const live = $('provider').options[1];
-      live.textContent = meta.project ? `Gemini 3.1 Flash-Lite · ${meta.project} · $2 launch limit` : 'Gemini · set GOOGLE_CLOUD_PROJECT to enable';
-      live.disabled = !meta.project;
+      const selector = $('provider');
+      const selected = selector.value;
+      selector.replaceChildren(selector.options[0]);
+      for (const model of meta.models) {
+        const label = meta.project ? `${model} · ${meta.project} · $2 launch limit` : `${model} · set GOOGLE_CLOUD_PROJECT to enable`;
+        const option = new Option(label, model);
+        option.disabled = !meta.project;
+        selector.add(option);
+      }
+      selector.value = selected;
       promptCatalog = meta.prompts;
       $('prompt-variant').replaceChildren(...meta.prompts.map(p => { const o = text(document.createElement('option'), p.name); o.value = p.name; return o; }));
       $('task').replaceChildren(...meta.tasks.map(t => { const o = text(document.createElement('option'), t); o.value = t; return o; }));

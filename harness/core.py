@@ -446,7 +446,7 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
             failure('evaluator', phase, exc)
             return Evaluation('INFRA_ERROR')
 
-    def ask(phase, available, limit):
+    def request_once(phase, available, limit):
         recorder.event('model_request', phase=phase, messages=messages, tools=available, max_chars=limit)
         try:
             if attempt:
@@ -462,11 +462,22 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
             failure('provider', phase, exc)
             return None
 
+    def ask(phase, available, limit):
+        response = request_once(phase, available, limit)
+        if response and response.metadata.get('finish_reason') == 'MAX_TOKENS':
+            messages.append(dict(role='user', content='Your reply reached the output limit. '
+                                 'Give a shorter complete reply. No action from that reply was executed.'))
+            response = request_once(phase, available, limit)
+        return response
+
     try:
         for turn in range(config.effective_max_turns):
             response = ask('agent', tools, config.max_output_chars)
             if response is None:
                 reason = 'provider_error'
+                break
+            if response.metadata.get('finish_reason') == 'MAX_TOKENS':
+                reason = 'model_output_limit'
                 break
             if not attempt:
                 messages.append(dict(role='assistant', content=response.text[:config.max_output_chars],
@@ -525,13 +536,17 @@ def _run(config, directory, recorder, failures, failure, provider, evaluator, at
     messages.append(dict(role='user', content=f'Run stopped: {reason}. Provide your final report without tools.'))
     response = None if failures and hasattr(provider, 'usage') else ask('final_report', [], config.final_report_chars)
     if response is not None:
-        if response.calls:
+        report_text = response.text if getattr(provider, 'full_reports', False) else response.text[:config.final_report_chars]
+        if response.metadata.get('finish_reason') == 'MAX_TOKENS':
+            final_report = report_text
+            report_status = 'truncated'
+        elif response.calls:
             recorder.event('final_tools_rejected', calls=[asdict(c) for c in response.calls])
             report_status = 'protocol_violation'
         else:
-            final_report = response.text[:config.final_report_chars]
+            final_report = report_text
             report_status = 'present' if final_report else 'missing'
-            if len(response.text) > config.final_report_chars:
+            if len(final_report) < len(response.text):
                 recorder.event('report_truncated')
     (directory / 'final_report.txt').write_text(final_report)
     after = workspace.snapshot()

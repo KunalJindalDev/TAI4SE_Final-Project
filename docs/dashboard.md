@@ -115,7 +115,7 @@ its full context. Context compaction is delegated to the eventual live provider.
 
 Live launches use the fixed experiment prompt. For comparable access conditions use counts-only feedback and status-only retries. Hidden access enforces counts-only feedback and blocks detailed retry messages.
 
-Select Gemini 3.1 Flash-Lite under Provider and use Launch paid Gemini run.
+Select Gemini 3.1 Flash-Lite, Gemini 3 Flash Preview, Gemini 3.5 Flash or Gemini 3.8 Flash under Provider and use Launch paid Gemini run.
 Set GOOGLE_CLOUD_PROJECT before starting the dashboard (see [team setup](team-interface.md#optional-live-access)). This uses the host's gcloud ADC and the selected project on the
 global Vertex endpoint. A live run uses model-generated actions on the selected
 fixture. Python actions retain the same sandbox requirements. The default is mock.
@@ -123,9 +123,9 @@ fixture. Python actions retain the same sandbox requirements. The default is moc
 The adapter retains native Gemini turns and thought signatures in one local
 conversation per continuous sequence. Vertex generateContent receives the
 conversation on each HTTP request. Automatic context compaction is unverified.
-Each launch has a shared $2 list-price allowance, reserving a maximum context
-and up to 2048 output tokens before every request. Confirmed usage releases
-unused reservations. Unconfirmed calls retain their reservation for that
-launch. Summaries estimate confirmed costs at $0.25/M input and $1.50/M output.
+Each launch has a shared $2 list-price allowance, reserving an input estimate based on the actual request size plus the model output window before every request. Live requests omit maxOutputTokens and save the full returned final report. Confirmed usage releases
+unused reservations. Vertex requests use a 600-second socket timeout. A timeout releases its full local reservation and marks the attempt as an infrastructure failure. Usage without a receipt stays unconfirmed, so actual billing can exceed the local estimate. Other unconfirmed errors retain their reservation for the launch. Summaries use the selected model’s global text rates in harness/vertex.py. The CSV includes the model ID.
 This per-launch estimate is independent of billing credits and invoice totals.
 Provider errors terminate the attempt without automated transport retries.
+
+Gemini 3.8 Flash uses LOW reasoning. The adapter records the thinking level and estimates gross list-price cost before promotional credits. Use Cloud Billing for actual charges.

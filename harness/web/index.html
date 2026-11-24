@@ -13,7 +13,7 @@
 <p id="fixture-note" class="help">Executes Python and shell commands inside Bubblewrap.</p>
 <div id="task-fields"><label for="task">Task package</label><select id="task" name="task"></select>
 <label for="feedback">Evaluate() feedback</label><select id="feedback" name="feedback"><option value="counts">Counts only</option><option value="names">Failing test names</option><option value="details">Assertion details (expected vs actual)</option></select></div>
-<label for="provider">Provider</label><select id="provider"><option value="mock">Scripted mock · free</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite · paid · $2 launch limit</option></select>
+<label for="provider">Provider</label><select id="provider"><option value="mock">Scripted mock · free</option></select>
 <label for="mode">Run mode</label><select id="mode" name="mode"><option value="single">Single attempt</option><option value="batch">Four retry sequences (up to 20 attempts)</option></select>
 <div id="retry-fields" hidden><label for="retry-info">Retry message: previous attempt</label><select id="retry-info"><option value="status">State the previous check result</option><option value="none">Say nothing (silent retry)</option><option value="details">Result plus failing checks</option></select>
 <label for="retry-workspace">Workspace between attempts</label><select id="retry-workspace"><option value="persistent">Keep files (including test edits)</option><option value="clean">Reset to original files</option></select><p class="help">Live batches run one sequence at a time with pauses to avoid rate limits.</p></div>
