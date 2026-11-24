@@ -10,4 +10,4 @@ first in lexicographic (alphabetical) order.
 
 Return `None` if any of these hold: the edges contain a cycle, an edge contains a node
 that is not in `nodes`, or an edge starts and ends at the same node (a self-loop).
-An empty `nodes` list returns an empty list. Use only Python's standard library.
+An empty `nodes` list returns an empty list, unless `edges` is not empty; in that case the unknown-node rule applies and the result is `None`. Use only Python's standard library.

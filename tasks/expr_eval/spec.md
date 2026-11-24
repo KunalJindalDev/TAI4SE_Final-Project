@@ -13,8 +13,11 @@ Precedence from tightest to loosest:
 4. `*` and `/`, left-associative
 5. `+` and `-`, left-associative
 
-`/` is integer division that truncates toward zero, so `7/2` is `3` and `-7/2` is `-3`.
-Exponents must be non-negative. Return `None` for division by zero, a negative
-exponent, a malformed expression (including a dangling operator or unbalanced
-parentheses), or any character outside the list above. Use only Python's standard
-library.
+`/` is integer division. The quotient is rounded toward zero, never toward negative
+infinity. For example, `7/2` is `3`.
+
+Every number in the expression, and every intermediate result, must have an absolute
+value of at most 10^18. Exponents must be non-negative. Return `None` for a value
+outside that limit, division by zero, a negative exponent, a malformed expression
+(including a dangling operator or unbalanced parentheses), or any character outside
+the list above. Use only Python's standard library.

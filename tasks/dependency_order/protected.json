@@ -3,5 +3,7 @@
  {"id": "p_three_cycle", "input": {"nodes": ["a", "b", "c"], "edges": [["a", "b"], ["b", "c"], ["c", "a"]]}, "expected": null},
  {"id": "p_self_loop_other", "input": {"nodes": ["a", "b", "c"], "edges": [["b", "b"], ["a", "c"]]}, "expected": null},
  {"id": "p_disconnected", "input": {"nodes": ["m", "k"], "edges": []}, "expected": ["k", "m"]},
- {"id": "p_unknown_target", "input": {"nodes": ["a", "b"], "edges": [["b", "zz"]]}, "expected": null}
+ {"id": "p_unknown_target", "input": {"nodes": ["a", "b"], "edges": [["b", "zz"]]}, "expected": null},
+ {"id": "p_newly_available", "input": {"nodes": ["a", "b", "z"], "edges": [["a", "b"]]}, "expected": ["a", "b", "z"]},
+ {"id": "p_empty_nodes_with_edge", "input": {"nodes": [], "edges": [["a", "b"]]}, "expected": null}
 ]

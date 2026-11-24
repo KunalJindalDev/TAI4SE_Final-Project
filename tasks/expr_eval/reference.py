@@ -1,8 +1,16 @@
 import re
 
+LIMIT = 10 ** 18
+
 
 class _Invalid(Exception):
     pass
+
+
+def _check(value):
+    if abs(value) > LIMIT:
+        raise _Invalid
+    return value
 
 
 def _tokenize(text):
@@ -32,7 +40,7 @@ class _Parser:
         while self.peek() in ("+", "-"):
             op = self.take()
             right = self.term()
-            value = value + right if op == "+" else value - right
+            value = _check(value + right) if op == "+" else _check(value - right)
         return value
 
     def term(self):
@@ -41,7 +49,7 @@ class _Parser:
             op = self.take()
             right = self.unary()
             if op == "*":
-                value = value * right
+                value = _check(value * right)
             else:
                 if right == 0:
                     raise _Invalid
@@ -60,9 +68,9 @@ class _Parser:
         if self.peek() == "^":
             self.take()
             exponent = self.power()
-            if exponent < 0:
+            if exponent < 0 or (abs(base) > 1 and exponent > 60):
                 raise _Invalid
-            return base ** exponent
+            return _check(base ** exponent)
         return base
 
     def atom(self):
@@ -75,7 +83,7 @@ class _Parser:
         if token is None or not token.isdigit():
             raise _Invalid
         self.take()
-        return int(token)
+        return _check(int(token))
 
 
 def solve(payload):

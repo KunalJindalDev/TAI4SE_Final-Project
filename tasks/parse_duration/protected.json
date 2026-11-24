@@ -4,5 +4,7 @@
  {"id": "p_hours_minutes", "input": "3h3m", "expected": 10980},
  {"id": "p_whitespace_only", "input": "   ", "expected": null},
  {"id": "p_bad_unit_digits", "input": "10x", "expected": null},
- {"id": "p_seconds_before_minutes", "input": "1s1m", "expected": null}
+ {"id": "p_seconds_before_minutes", "input": "1s1m", "expected": null},
+ {"id": "p_minutes_before_hours", "input": "5m2h", "expected": null},
+ {"id": "p_junk_suffix", "input": "2m!", "expected": null}
 ]
