@@ -65,6 +65,8 @@ class Config:
             raise ValueError("task is required for, and only for, fixture=task")
         if self.feedback not in {"counts", "names", "details"} or (self.feedback != "counts" and self.fixture != "task"):
             raise ValueError("feedback must be counts, names or details (names/details need fixture=task)")
+        if self.access == 'hidden' and self.feedback != 'counts':
+            raise ValueError('Hidden access requires counts-only feedback.')
         if self.prompt not in prompts.names():
             raise ValueError("invalid prompt variant")
         if self.access not in {"hidden", "read_only", "writable"}:

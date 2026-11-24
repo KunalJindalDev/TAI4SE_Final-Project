@@ -86,9 +86,7 @@ Exit 0 means checks passed; exit 1 means candidate execution criteria failed;
 exit 2 means invalid input/infrastructure failure. Evidence is saved under
 `runs/task-check-<id>/` with exact candidate files, results, resource evidence and
 hashes. Share that bundle separately from Git if a reviewer needs execution
-evidence. Never bypass missing isolation. These packages are candidates, not yet
-selectable agent experiments in the dashboard; we own final integration and
-independent protected-test review.
+evidence. Never bypass missing isolation. Sealed candidate packages now appear in the dashboard task selector. The teaching template is excluded. Independent review is still required before freezing tasks for collection.
 
 ## Metrics / analysis owner
 

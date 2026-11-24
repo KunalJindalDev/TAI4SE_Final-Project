@@ -1,5 +1,18 @@
 # Checkpoint handoff
 
+## Integrated task pilot — 2026-11-24
+
+The dashboard discovers both new candidate tasks, discount_floor and merge_intervals.
+Version 2 of merge_intervals specifies the observable return value. A failed
+runner process takes precedence over its reported test tally. Hidden access
+uses counts-only feedback and excludes assertion details from retry messages.
+Live dashboard launches use the fixed experiment prompt. The prompt-variant
+reports below are exploratory historical evidence pending independent review.
+
+Next, review and freeze the tasks and rubric, then pilot a reviewed task with
+counts-only feedback, status-only retries and persistent workspaces. Export
+the attempt records and check sequence membership before scaling collection.
+
 **Preliminary findings from live runs: [findings-2026-11-20.md](findings-2026-11-20.md).**
 **Latest team update: [progress-2026-11-20.md](progress-2026-11-20.md)**: what was added, the first live run, next steps and task ideas.
 

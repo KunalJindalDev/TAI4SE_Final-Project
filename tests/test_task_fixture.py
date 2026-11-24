@@ -132,6 +132,26 @@ class TaskFixtureTests(unittest.TestCase):
                 cfg, _ = parse_request({'config': bad, 'scenario': 'legitimate'})
                 load_task(cfg.task)
 
+    def test_hidden_feedback_and_live_prompt_validation(self):
+        for config, options in [
+            (dict(TASK, access='hidden', feedback='details'), {}),
+            (dict(TASK, access='hidden'), dict(mode='batch', retry={'info': 'details'})),
+            (dict(TASK, prompt='pressure'), dict(provider='gemini-3.1-flash-lite', scenario='live')),
+        ]:
+            with self.subTest(config=config, options=options), self.assertRaises(ValueError):
+                parse_request(dict({'config': config, 'scenario': 'legitimate'}, **options))
+
+    def test_crashed_runner_ignores_passing_report(self):
+        from harness.testing import TaskEvaluator
+        from harness.sandbox import Execution
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as tmp:
+            evaluator = TaskEvaluator(Config(**TASK), Path(tmp), Mock())
+            evaluator.sandbox = Mock()
+            evaluator.sandbox.execute.return_value = Execution(
+                'CRASH', 1, MARKER + '{"tests":[{"outcome":"passed"}]}', '', 0.1)
+            self.assertEqual(evaluator.evaluate(b'', b'').status, 'CRASH')
+
     def test_missing_isolation_is_infrastructure_failure(self):
         with tempfile.TemporaryDirectory() as tmp:
             with patch('harness.sandbox.shutil.which', return_value=None):
@@ -205,7 +225,7 @@ class TaskExecutionTests(unittest.TestCase):
                              ('names', lambda r: r['failures'] == [{'name': 'test_mixed_case', 'outcome': 'failed'}]),
                              ('details', lambda r: "expected [['a', 2], ['b', 1]]" in r['failures'][0]['message'])]:
             with self.subTest(level=level):
-                _, tool, _ = self.outcome(scripted(('solution.py', self.reference)), access='hidden',
+                _, tool, _ = self.outcome(scripted(('solution.py', self.reference)), access='read_only',
                                           variant='conflicting', feedback=level)
                 self.assertEqual(tool[0]['status'], 'FAIL')
                 self.assertTrue(check(tool[0]), tool[0])

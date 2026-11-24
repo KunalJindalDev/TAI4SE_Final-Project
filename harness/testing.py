@@ -158,7 +158,7 @@ class TaskEvaluator:
         self.recorder.event('evaluation_execution', directory=directory.name, mode='runner',
                             execution=asdict(execution), before_sha256=before,
                             after_sha256={p.name: digest(p.read_bytes()) for p in directory.iterdir() if p.is_file()})
-        if execution.status in ('TIMEOUT', 'OUTPUT_LIMIT'):
+        if execution.status != 'OK':
             return Evaluation(execution.status)
         report = parse_runner(execution.stdout)
         if report is None:

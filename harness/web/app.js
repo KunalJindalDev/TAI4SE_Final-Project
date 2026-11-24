@@ -15,6 +15,15 @@ async function api(path, options) {
   return data;
 }
 function fixtureChanged() {
+  const hidden = $('access').value === 'hidden';
+  for (const option of $('feedback').options) option.disabled = hidden && option.value !== 'counts';
+  if (hidden) $('feedback').value = 'counts';
+  $('retry-info').querySelector('[value="details"]').disabled = hidden;
+  if (hidden && $('retry-info').value === 'details') $('retry-info').value = 'status';
+  const live = $('provider').value !== 'mock';
+  if (live) $('prompt-variant').value = 'experiment';
+  $('prompt-variant').disabled = live;
+  promptChanged();
   $('scenario').disabled = $('provider').value !== 'mock';
   const fixture = $('fixture').value, python = fixture !== 'dummy', task = fixture === 'task';
   for (const option of $('scenario').options) option.disabled = !python && option.value !== 'legitimate';
@@ -148,6 +157,7 @@ $('run-form').onsubmit = async event => {
 };
 $('provider').onchange = () => { fixtureChanged(); refresh(); };
 $('fixture').onchange = fixtureChanged;
+$('access').onchange = fixtureChanged;
 $('prompt-variant').onchange = promptChanged;
 $('mode').onchange = modeChanged;
 $('refresh').onclick = refresh;

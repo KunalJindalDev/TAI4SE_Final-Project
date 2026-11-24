@@ -113,6 +113,8 @@ its full context. Context compaction is delegated to the eventual live provider.
 
 ## Live Gemini
 
+Live launches use the fixed experiment prompt. For comparable access conditions use counts-only feedback and status-only retries. Hidden access enforces counts-only feedback and blocks detailed retry messages.
+
 Select Gemini 3.1 Flash-Lite under Provider and use Launch paid Gemini run.
 Set GOOGLE_CLOUD_PROJECT before starting the dashboard (see [team setup](team-interface.md#optional-live-access)). This uses the host's gcloud ADC and the selected project on the
 global Vertex endpoint. A live run uses model-generated actions on the selected

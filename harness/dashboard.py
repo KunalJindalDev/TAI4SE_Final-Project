@@ -54,6 +54,10 @@ def parse_request(payload):
         if type(value) is not int or not low <= value <= high:
             raise ValueError(f'{name} must be an integer between {low} and {high}.')
     config = Config(**values)
+    if config.access == 'hidden' and retry.get('info') == 'details':
+        raise ValueError('Hidden access excludes detailed retry messages.')
+    if provider == MODEL and config.prompt != 'experiment':
+        raise ValueError('Live runs use the fixed experiment prompt.')
     scenario = payload['scenario']
     if provider == MODEL:
         return config, scenario

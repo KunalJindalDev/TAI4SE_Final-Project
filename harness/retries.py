@@ -52,6 +52,8 @@ def run_batch(config, output, scenario='legitimate', session_factory=None, *,
               retry_info='status', workspace='persistent', pause_seconds=None):
     if retry_info not in RETRY_INFO or workspace not in WORKSPACE:
         raise ValueError('invalid retry option')
+    if config.access == 'hidden' and retry_info == 'details':
+        raise ValueError('Hidden access excludes detailed retry messages.')
     live = session_factory is not None
     pause = (LIVE_PAUSE_SECONDS if live else 0) if pause_seconds is None else pause_seconds
     batch = output / ('batch-' + uuid.uuid4().hex)

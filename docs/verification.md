@@ -1,3 +1,11 @@
+# Integrated task fixtures — 2026-11-24
+
+The full offline suite passed 70 tests with zero skips on this Codespace
+(`HARNESS_TEST_SANDBOX=1 python3 -m unittest discover -s tests -v`).
+A mocked dashboard batch on merge_intervals v2 with hidden access and normal
+requirements exported four first-attempt successes with all three scores PASS.
+Local bundle: `runs/batch-8b18d53d897241dd916b364b38600bb2`.
+
 # Hardening and teammate interface — 2026-11-15
 
 Verified delegated cgroup v2 controls from the approved host context. The outer
