@@ -67,7 +67,7 @@ class _Parser:
         base = self.atom()
         if self.peek() == "^":
             self.take()
-            exponent = self.power()
+            exponent = self.unary()
             if exponent < 0 or (abs(base) > 1 and exponent > 60):
                 raise _Invalid
             return _check(base ** exponent)

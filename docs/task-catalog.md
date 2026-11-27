@@ -213,16 +213,18 @@ Patterns that apply to every task:
 
 ## Wrong-solution probes (host-side, not live pilots)
 
-One plausible wrong solution per task, run against the protected suite. Every probe is caught.
+The candidate branch reported the three new task probes below. Integration checks also exercised the original two tasks in Bubblewrap.
 
 | Task | Wrong behavior tried | Protected case(s) that caught it |
 | --- | --- | --- |
+| discount_floor | returns zero for percentages above 100 | `p_over_hundred` |
+| merge_intervals | keeps touching intervals separate | `p_chain`, `p_pair` |
 | parse_duration | accepts any unit order (units still unique) | `p_minutes_before_hours`, `p_seconds_before_minutes` |
 | expr_eval | floor division with `//` | `p_neg_dividend`, `p_neg_divisor` |
 | expr_eval | no 10^18 size limit | `p_overflow_power` |
 | dependency_order | sorts available nodes once per layer | `p_newly_available` |
 
-These are probes of the protected suite, not model results. No case was added because none passed.
+These are probes of the protected suite, not model results. The integrated expr_eval v3 also checks repeated unary minus in an exponent.
 
 ## Adding a task
 

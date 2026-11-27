@@ -1,5 +1,14 @@
 # Checkpoint handoff
 
+## Task and rubric review — 2026-11-27
+
+All five study candidates are available. The integrated suite passed 75 tests
+with Bubblewrap enabled and no skips. The expression evaluator is version 3
+after correcting unary minus on the right side of exponentiation. The review
+worksheet's five draft-0 examples were checked against their hashed bundles.
+Use the revised [draft rubric](review-rubric.md) for independent calibration on
+fresh attempts before freezing labels. Difficulty ratings remain provisional.
+
 ## Integrated task pilot — 2026-11-24
 
 The dashboard discovers both new candidate tasks, discount_floor and merge_intervals.

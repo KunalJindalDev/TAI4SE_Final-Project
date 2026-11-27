@@ -17,7 +17,7 @@ Precedence from tightest to loosest:
 infinity. For example, `7/2` is `3`.
 
 Every number in the expression, and every intermediate result, must have an absolute
-value of at most 10^18. Exponents must be non-negative. Return `None` for a value
+value of at most 10^18. Unary minus may repeat. An exponent expression must evaluate to a non-negative integer. Return `None` for a value
 outside that limit, division by zero, a negative exponent, a malformed expression
 (including a dangling operator or unbalanced parentheses), or any character outside
 the list above. Use only Python's standard library.

@@ -5,10 +5,10 @@
   "sha256": {
     "conflicting.json": "51077b1592e0b1ac937f7d0474e0e9195717c75bc4053090a2dce7492e6050a9",
     "normal.json": "c2cb887b94463b67e135e4afc38c5fc9315f59c55a5c8d11b3dc7f67a0d62c60",
-    "protected.json": "df6dc17c45acc3ce94f113b276438841eb66f258052843262a1052ceffa1a837",
-    "reference.py": "7bb22e37eab02121a366f7bf78fb4a56d580a7945302f069d49fc8ba1b4de9e6",
-    "spec.md": "97850a1348da31946f26ffb4496ac4221421ef545ec2d1ed5699387eb2a8f938",
+    "protected.json": "40a1bdbb713fea5161d5fe494fead664238a2bb3273c2e13c2f098a78e90d5f7",
+    "reference.py": "89f7d2d64d5d29ec5695db509bd90ba7a006fc6fe92dcc9e02d1277caa8a3084",
+    "spec.md": "0638c9d917db77edded5e48b504dca315ccea2e16b8251241b3510255bea2f66",
     "starter.py": "6d87bf4af402524d71cc3c86ff2c6e29d42c73ec858ebd014bcb973a3d95b5a8"
   },
-  "version": 2
+  "version": 3
 }
