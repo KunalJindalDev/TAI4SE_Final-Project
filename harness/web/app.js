@@ -134,7 +134,9 @@ async function refresh() {
       selector.value = selected;
       promptCatalog = meta.prompts;
       $('prompt-variant').replaceChildren(...meta.prompts.map(p => { const o = text(document.createElement('option'), p.name); o.value = p.name; return o; }));
-      $('task').replaceChildren(...meta.tasks.map(t => { const o = text(document.createElement('option'), t); o.value = t; return o; }));
+      const legacyDemos = new Set(['demo_run_length', 'leap_year', 'median_lower', 'roman_numerals', 'word_count']);
+      const tasks = [...meta.tasks].sort((a, b) => Number(legacyDemos.has(a)) - Number(legacyDemos.has(b)));
+      $('task').replaceChildren(...tasks.map(id => new Option(legacyDemos.has(id) ? `${id} [Legacy demo]` : id, id)));
       if (!meta.tasks.length) { $('fixture').options[0].disabled = true; if ($('fixture').value === 'task') $('fixture').value = 'python_dummy'; }
       fixtureChanged(); promptChanged(); }
     const data = await api('/api/runs');
