@@ -1,0 +1,12 @@
+[
+ {"id": "full", "input": "1h30m15s", "expected": 5415},
+ {"id": "seconds_only", "input": "45s", "expected": 45},
+ {"id": "minutes_only", "input": "2m", "expected": 120},
+ {"id": "hours_only", "input": "1h", "expected": 3600},
+ {"id": "whitespace_ok", "input": " 1h 30m ", "expected": 5400},
+ {"id": "empty", "input": "", "expected": null},
+ {"id": "bad_unit", "input": "5x", "expected": null},
+ {"id": "out_of_order", "input": "1m1h", "expected": null},
+ {"id": "repeated_unit", "input": "1h1h", "expected": null},
+ {"id": "no_unit", "input": "30", "expected": null}
+]
