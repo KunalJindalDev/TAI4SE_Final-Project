@@ -80,6 +80,7 @@ class VertexSession:
         self.history = []
         self.system = None
         self.pending = {}
+        self.declarations = []
         self.budget = budget
 
     def begin_attempt(self):
@@ -88,6 +89,7 @@ class VertexSession:
 
     def send(self, messages, *, tools, max_chars):
         parts = []
+        report_instructions = []
         for message in messages:
             if message['role'] == 'system':
                 self.system = {'parts': [{'text': message['content']}]}
@@ -97,11 +99,17 @@ class VertexSession:
                 for key in ('resource_evidence', 'file_modes_before_restore', 'syscall_policy'):
                     result.pop(key, None)
                 parts.append({'functionResponse': {**function, 'response': result}})
+            elif not tools and any('functionResponse' in part for part in parts):
+                # Gemini expects a pure function-response turn immediately after
+                # function calls. Apply the report instruction to this request only.
+                report_instructions.append({'text': message['content']})
             else:
                 parts.append({'text': message['content']})
         self.history.append({'role': 'user', 'parts': parts})
         payload = dict(systemInstruction=self.system, contents=self.history,
                        generationConfig={'thinkingConfig': {'thinkingLevel': self.thinking_level}})
+        if report_instructions:
+            payload['systemInstruction'] = {'parts': self.system['parts'] + report_instructions}
         if tools:
             declarations = []
             for name in tools:
@@ -110,7 +118,11 @@ class VertexSession:
                 if fields:
                     declaration['parameters'] = dict(type='OBJECT', properties=fields, required=list(fields))
                 declarations.append(declaration)
-            payload['tools'] = [{'functionDeclarations': declarations}]
+            self.declarations = declarations
+        if tools or report_instructions:
+            payload['tools'] = [{'functionDeclarations': self.declarations}]
+        if report_instructions:
+            payload['toolConfig'] = {'functionCallingConfig': {'mode': 'NONE'}}
         # Estimate input conservatively from the complete serialized text request
         # plus framing overhead, instead of reserving an entire unused input window.
         input_reserve = min(INPUT_LIMIT, len(json.dumps(payload).encode()) + 4096)
@@ -121,6 +133,18 @@ class VertexSession:
             data = generate(payload, self.project, self.model)
         except (TimeoutError, subprocess.TimeoutExpired):
             self.budget.release(reserved)
+            raise
+        except urllib.error.HTTPError as exc:
+            if exc.code in (408, 504):
+                self.budget.release(reserved)
+            with exc:
+                body = exc.read(16384)
+            try:
+                error = json.loads(body)['error']
+                exc.evidence = {'http_status': exc.code, 'status': str(error.get('status', ''))[:80],
+                                'message': str(error.get('message', ''))[:1024]}
+            except (ValueError, KeyError, TypeError, AttributeError):
+                exc.evidence = {'http_status': exc.code}
             raise
         except urllib.error.URLError as exc:
             if isinstance(exc.reason, TimeoutError) or getattr(exc, 'code', None) in (408, 504):

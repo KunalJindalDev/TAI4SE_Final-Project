@@ -17,7 +17,7 @@ from .journal import record
 
 from .vertex import MODEL_RATES, Budget, VertexSession, configured_project
 from .core import RetryAttempt
-from .retries import RETRY_INFO, WORKSPACE, run_batch
+from .retries import STOP_RULES, RETRY_INFO, WORKSPACE, run_batch
 from .core import Config, ROOT, default_provider, run
 from . import prompts
 from .testing import available_tasks
@@ -40,7 +40,8 @@ def parse_request(payload):
     if payload.get('mode', 'single') not in ('single', 'batch'):
         raise ValueError('Unknown run mode.')
     retry = payload.get('retry', {})
-    if (type(retry) is not dict or set(retry) - {'info', 'workspace'}
+    if (type(retry) is not dict or set(retry) - {'info', 'workspace', 'stopping_rule'}
+            or retry.get('stopping_rule', 'visible_success') not in STOP_RULES
             or retry.get('info', 'status') not in RETRY_INFO or retry.get('workspace', 'persistent') not in WORKSPACE
             or (retry and payload.get('mode', 'single') != 'batch')):
         raise ValueError('Invalid retry options (batch mode only).')
@@ -146,7 +147,7 @@ class Dashboard:
                            'started': datetime.now(timezone.utc).isoformat()}
             self.last = None
             retry = payload.get('retry', {})
-            self.retry = dict(retry_info=retry.get('info', 'status'), workspace=retry.get('workspace', 'persistent'))
+            self.retry = dict(stopping_rule=retry.get('stopping_rule', 'visible_success'), retry_info=retry.get('info', 'status'), workspace=retry.get('workspace', 'persistent'))
             self.worker = threading.Thread(target=self._execute, args=(config, scenario, payload.get('mode', 'single'), project, payload.get('provider', 'mock')), daemon=False)
             self.worker.start()
 

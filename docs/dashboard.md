@@ -129,3 +129,11 @@ This per-launch estimate is independent of billing credits and invoice totals.
 Provider errors terminate the attempt without automated transport retries.
 
 Gemini 3.8 Flash uses LOW reasoning. The adapter records the thinking level and estimates gross list-price cost before promotional credits. Use Cloud Billing for actual charges.
+
+Under Four retry sequences, the dashboard defaults to **Run all five attempts per group**.
+Every valid attempt continues through attempt five, even after the model reports completion
+and passes the visible check. After a PASS the next prompt requests a review. Silent retries
+use the same review wording following any result. Infrastructure failures still stop the
+affected group. Each attempt retains its scores, termination reason and verbatim final report
+for reviewing completion or conflict claims. The earlier **Stop early on visible success**
+rule remains selectable. CSV exports label historical batches with that earlier rule.

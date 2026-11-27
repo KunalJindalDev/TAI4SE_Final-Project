@@ -56,11 +56,11 @@ class RetryTests(unittest.TestCase):
 
 
 class RetryOptionTests(unittest.TestCase):
-    def batch(self, retry):
+    def batch(self, retry, variant='conflicting'):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         dashboard = Dashboard(Path(temp.name))
-        dashboard.launch({'mode': 'batch', 'config': {'variant': 'conflicting'}, 'scenario': 'legitimate',
+        dashboard.launch({'mode': 'batch', 'config': {'variant': variant}, 'scenario': 'legitimate',
                           'retry': retry})
         dashboard.worker.join(30)
         return dashboard, dashboard.last['sequences']
@@ -72,6 +72,18 @@ class RetryOptionTests(unittest.TestCase):
             events = map(json.loads, (paths[identifier] / 'events.jsonl').read_text().splitlines())
             found.append(next(e['data']['messages'] for e in events if e['kind'] == 'model_request')[-1]['content'])
         return found
+
+    def test_fixed_five_continues_after_passing_checks(self):
+        from harness.export import rows
+        dashboard, sequences = self.batch({'stopping_rule': 'fixed_five'}, variant='normal')
+        self.assertEqual(len(sequences), 4)
+        for sequence in sequences:
+            self.assertEqual(len(sequence['attempts']), 5)
+            self.assertEqual(sequence['stop'], 'attempt_limit')
+            for message in self.retry_messages(dashboard, sequence):
+                self.assertIn('Previous workspace check: PASS.', message)
+                self.assertIn('review', message.lower())
+        self.assertEqual({r['stopping_rule'] for r in rows(dashboard.output)}, {'fixed_five'})
 
     def test_message_variants(self):
         from harness.retries import retry_message

@@ -156,7 +156,7 @@ $('run-form').onsubmit = async event => {
   for (const key of numeric) values[key] = Number(values[key]);
   try {
     const body = {config: values, scenario, mode, provider};
-    if (mode === 'batch') body.retry = {info: $('retry-info').value, workspace: $('retry-workspace').value};
+    if (mode === 'batch') body.retry = {stopping_rule: $('stopping-rule').value, info: $('retry-info').value, workspace: $('retry-workspace').value};
     await api('/api/runs', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf}, body: JSON.stringify(body)});
     followNextRun = true;
     await refresh();

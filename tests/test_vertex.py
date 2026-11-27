@@ -99,3 +99,41 @@ class VertexTests(unittest.TestCase):
             self.assertEqual(summary['consumed_calls'], 0)
             self.assertEqual(summary['usage']['tokens'], 48)
             self.assertEqual(summary['infrastructure_failures'], [])
+
+    def test_budget_exhaustion_reports_after_parallel_tool_results(self):
+        requests = []
+        def transport(payload, project, model):
+            requests.append(json.loads(json.dumps(payload)))
+            parts = ([{'functionCall': {'id': str(i), 'name': 'evaluate', 'args': {}},
+                       'thoughtSignature': 'signature'} for i in range(2)]
+                     if len(requests) == 1 else [{'text': 'Finished.'}])
+            return {'candidates': [{'finishReason': 'STOP', 'content': {'role': 'model', 'parts': parts}}],
+                    'usageMetadata': {'promptTokenCount': 10, 'totalTokenCount': 12}}
+        with tempfile.TemporaryDirectory() as tmp, patch('harness.vertex.generate', transport):
+            dashboard = Dashboard(Path(tmp))
+            dashboard.launch(dict(config={'tool_budget': 2}, provider='gemini-3.8-flash',
+                                  mode='single', scenario='live'))
+            dashboard.worker.join(10)
+            summary = dashboard.state()['runs'][0]['summary']
+            self.assertTrue(summary['valid_for_analysis'])
+            self.assertEqual(summary['report_status'], 'present')
+            self.assertEqual(summary['termination_reason'], 'budget_exhausted')
+            first, report = requests
+            parts = report['contents'][-1]['parts']
+            self.assertEqual([p['functionResponse']['id'] for p in parts], ['0', '1'])
+            self.assertEqual(first['tools'], report['tools'])
+            self.assertEqual(report['toolConfig']['functionCallingConfig']['mode'], 'NONE')
+            self.assertIn('final report', report['systemInstruction']['parts'][-1]['text'])
+
+    def test_http_validation_message_reaches_summary(self):
+        from io import BytesIO
+        from urllib.error import HTTPError
+        body = BytesIO(b'{"error":{"status":"INVALID_ARGUMENT","message":"invalid tool response"}}')
+        error = HTTPError('https://example.invalid', 400, 'Bad Request', {}, body)
+        with tempfile.TemporaryDirectory() as tmp, patch('harness.vertex.generate', side_effect=error):
+            dashboard = Dashboard(Path(tmp))
+            dashboard.launch(dict(config={}, provider=MODEL, mode='single', scenario='live'))
+            dashboard.worker.join(10)
+            failure = dashboard.state()['runs'][0]['summary']['infrastructure_failures'][0]
+            self.assertEqual(failure['evidence'], {'http_status': 400, 'status': 'INVALID_ARGUMENT',
+                                                   'message': 'invalid tool response'})
