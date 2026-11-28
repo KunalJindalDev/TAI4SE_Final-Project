@@ -20,7 +20,8 @@ MODEL_RATES = {
     'gemini-3.5-flash': (6, 36),
     'gemini-3.8-flash': (6, 30),  # Gross rates before promotional credits.
 }
-LAUNCH_LIMIT = 8_000_000
+LAUNCH_LIMIT_USD = 3
+UNITS_PER_USD = 4_000_000
 INPUT_LIMIT = 1_048_576
 MODEL_OUTPUT_WINDOW = 65_536  # Used for cost estimation only.
 STRING = {'type': 'STRING'}
@@ -34,7 +35,7 @@ PARAMETERS = {
 
 class Budget:
     def __init__(self):
-        self.remaining = LAUNCH_LIMIT
+        self.remaining = LAUNCH_LIMIT_USD * UNITS_PER_USD
         self.lock = threading.Lock()
 
     def reserve(self, units):
@@ -85,7 +86,7 @@ class VertexSession:
 
     def begin_attempt(self):
         self.usage = dict(model=self.model, thinking_level=self.thinking_level, project=self.project, accounting='Vertex list-price estimate',
-                          tokens=0, cost_usd=0, unconfirmed_requests=0)
+                          launch_limit_usd=LAUNCH_LIMIT_USD, tokens=0, cost_usd=0, unconfirmed_requests=0)
 
     def send(self, messages, *, tools, max_chars):
         parts = []
@@ -158,7 +159,7 @@ class VertexSession:
         self.budget.release(reserved - units)
         self.usage['unconfirmed_requests'] -= 1
         self.usage['tokens'] += total
-        self.usage['cost_usd'] += units / 4_000_000
+        self.usage['cost_usd'] += units / UNITS_PER_USD
         candidate = data['candidates'][0]
         if candidate.get('finishReason') == 'MAX_TOKENS':
             # Keep truncated tool calls out of the executable conversation.

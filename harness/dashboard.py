@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 from .journal import record
 
-from .vertex import MODEL_RATES, Budget, VertexSession, configured_project
+from .vertex import LAUNCH_LIMIT_USD, MODEL_RATES, Budget, VertexSession, configured_project
 from .core import RetryAttempt
 from .retries import STOP_RULES, RETRY_INFO, WORKSPACE, run_batch
 from .core import Config, ROOT, default_provider, run
@@ -234,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
         dashboard = self.server.dashboard
         if path == '/api/meta':
             self.send(200, {'csrf': dashboard.token, 'project': os.getenv('GOOGLE_CLOUD_PROJECT', '').strip(), 'prompt': prompts.load('experiment'),
-                            'models': list(MODEL_RATES), 'prompts': prompts.catalog(), 'tasks': available_tasks()})
+                            'launch_limit_usd': LAUNCH_LIMIT_USD, 'models': list(MODEL_RATES), 'prompts': prompts.catalog(), 'tasks': available_tasks()})
         elif path == '/api/runs':
             self.send(200, dashboard.state())
         elif path.startswith('/api/runs/'):

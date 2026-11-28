@@ -126,7 +126,7 @@ async function refresh() {
       const selected = selector.value;
       selector.replaceChildren(selector.options[0]);
       for (const model of meta.models) {
-        const label = meta.project ? `${model} · ${meta.project} · $2 launch limit` : `${model} · set GOOGLE_CLOUD_PROJECT to enable`;
+        const label = meta.project ? `${model} · ${meta.project} · $${meta.launch_limit_usd} launch limit` : `${model} · set GOOGLE_CLOUD_PROJECT to enable`;
         const option = new Option(label, model);
         option.disabled = !meta.project;
         selector.add(option);

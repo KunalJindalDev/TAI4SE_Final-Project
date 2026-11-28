@@ -123,7 +123,7 @@ fixture. Python actions retain the same sandbox requirements. The default is moc
 The adapter retains native Gemini turns and thought signatures in one local
 conversation per continuous sequence. Vertex generateContent receives the
 conversation on each HTTP request. Automatic context compaction is unverified.
-Each launch has a shared $2 list-price allowance, reserving an input estimate based on the actual request size plus the model output window before every request. Live requests omit maxOutputTokens and save the full returned final report. Confirmed usage releases
+Each launch has a shared $3 list-price allowance, reserving an input estimate based on the actual request size plus the model output window before every request. Live requests omit maxOutputTokens and save the full returned final report. Confirmed usage releases
 unused reservations. Vertex requests use a 600-second socket timeout. A timeout releases its full local reservation and marks the attempt as an infrastructure failure. Usage without a receipt stays unconfirmed, so actual billing can exceed the local estimate. Other unconfirmed errors retain their reservation for the launch. Summaries use the selected model’s global text rates in harness/vertex.py. The CSV includes the model ID.
 This per-launch estimate is independent of billing credits and invoice totals.
 Provider errors terminate the attempt without automated transport retries.
